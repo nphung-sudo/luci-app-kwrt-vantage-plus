@@ -1,0 +1,97 @@
+#!/bin/sh
+# /usr/libexec/manualconfig — backend for LuCI System → Manual Config (view system/manual-config).
+# Only the files in the table below can be touched. The new content is staged by LuCI in $NEW.
+#   check KEY            validate $NEW for KEY (prints "ok" or the error, exit 1 on error)
+#   apply KEY            validate, back up the current file, install $NEW, reload the service in the
+#                        background. Risky files get an automatic rollback after $RB s unless confirmed.
+#   confirm KEY          cancel the pending rollback for KEY
+#   backups KEY          list backups (newest first): "name size mtime" per line
+#   show KEY NAME        print a backup
+#   status               print the pending rollback, if any
+
+NEW=/tmp/manualconfig.new
+BK=/root/manual-config-backup
+PEND=/tmp/manualconfig.pending
+RB=90
+KEEP=5
+
+# key|path|check|reload command|rollback(1/0)
+TABLE='network|/etc/config/network|uci|/etc/init.d/network reload|1
+wireless|/etc/config/wireless|uci|wifi reload|1
+firewall|/etc/config/firewall|uci|/etc/init.d/firewall reload|1
+dhcp|/etc/config/dhcp|uci|/etc/init.d/dnsmasq reload; /etc/init.d/odhcpd reload|1
+hosts|/etc/hosts|none|/etc/init.d/dnsmasq reload|0
+dnsmasq|/etc/dnsmasq.conf|dnsmasq|/etc/init.d/dnsmasq restart|0
+ddns|/etc/config/ddns|uci|/etc/init.d/ddns restart|0
+nginx|/etc/config/nginx|uci|/etc/init.d/nginx reload|1
+wolplus|/etc/config/wolplus|uci|/etc/init.d/wolplus restart|0
+arpbind|/etc/config/arpbind|uci|/etc/init.d/arpbind restart|0
+mwan3|/etc/config/mwan3|uci|/etc/init.d/mwan3 restart|1
+smartdns|/etc/config/smartdns|uci|/etc/init.d/smartdns restart|0
+socat|/etc/config/socat|uci|/etc/init.d/socat restart|0
+parentcontrol|/etc/config/parentcontrol|uci|/etc/init.d/parentcontrol restart|0
+autotimeset|/etc/config/autotimeset|uci|/etc/init.d/autotimeset restart|0'
+
+die() { echo "$*"; exit 1; }
+
+lookup() {
+	LINE=$(echo "$TABLE" | grep "^$1|") || die "unknown file key: $1"
+	FILE=$(echo "$LINE" | cut -d'|' -f2)
+	CHECK=$(echo "$LINE" | cut -d'|' -f3)
+	RELOAD=$(echo "$LINE" | cut -d'|' -f4)
+	ROLLBACK=$(echo "$LINE" | cut -d'|' -f5)
+	BASE=$(basename "$FILE")
+}
+
+check() {
+	[ -f "$NEW" ] || die "nothing staged"
+	case "$CHECK" in
+	uci)
+		d=/tmp/manualconfig.chk; rm -rf $d; mkdir -p $d; cp "$NEW" "$d/$BASE"
+		err=$(uci -c $d show "$BASE" 2>&1 >/dev/null); rc=$?
+		rm -rf $d
+		[ $rc = 0 ] || die "${err:-uci could not parse the file}" ;;
+	dnsmasq)
+		err=$(dnsmasq --test -C "$NEW" 2>&1) || die "$err" ;;
+	esac
+	return 0
+}
+
+case "$1" in
+check)
+	lookup "$2"; check; echo ok ;;
+apply)
+	lookup "$2"; check
+	if cmp -s "$NEW" "$FILE"; then rm -f "$NEW"; echo unchanged; exit 0; fi
+	[ -f "$PEND" ] && die "another change is waiting for confirmation ($(cut -d' ' -f1 $PEND)) – wait for it to finish"
+	mkdir -p $BK
+	ts=$(date +%Y%m%d-%H%M%S)
+	b="$BK/$BASE.$ts"
+	cp -p "$FILE" "$b" || die "backup failed"
+	ls -t $BK/$BASE.* 2>/dev/null | tail -n +$((KEEP+1)) | xargs -r rm -f
+	cat "$NEW" > "$FILE" || die "write failed"
+	rm -f "$NEW"
+	logger -t manualconfig "$FILE changed from LuCI (backup $b)"
+	if [ "$ROLLBACK" = 1 ]; then
+		echo "$2 $b $(date +%s)" > $PEND
+		setsid sh -c "sleep $RB; if [ -f $PEND ] && [ \"\$(cut -d' ' -f2 $PEND)\" = '$b' ]; then cat '$b' > '$FILE'; rm -f $PEND; logger -t manualconfig 'not confirmed within ${RB}s - restored $FILE from $b'; $RELOAD; fi" </dev/null >/dev/null 2>&1 &
+	fi
+	setsid sh -c "sleep 1; $RELOAD" </dev/null >/dev/null 2>&1 &
+	echo "applied $b $( [ "$ROLLBACK" = 1 ] && echo $RB || echo 0 )" ;;
+confirm)
+	lookup "$2"
+	if [ -f $PEND ] && [ "$(cut -d' ' -f1 $PEND)" = "$2" ]; then rm -f $PEND; logger -t manualconfig "$FILE change confirmed"; echo confirmed
+	else echo none; fi ;;
+backups)
+	lookup "$2"
+	ls -t $BK/$BASE.* 2>/dev/null | while read f; do echo "$(basename $f) $(wc -c < $f) $(date -r $f +%s)"; done ;;
+show)
+	lookup "$2"
+	case "$3" in "$BASE".[0-9]*-[0-9]*) ;; *) die "bad backup name" ;; esac
+	[ -f "$BK/$3" ] || die "no such backup"
+	cat "$BK/$3" ;;
+status)
+	[ -f $PEND ] && cat $PEND ;;
+*)
+	die "usage: $0 check|apply|confirm|backups|show|status KEY [NAME]" ;;
+esac

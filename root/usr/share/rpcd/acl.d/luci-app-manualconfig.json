@@ -1,0 +1,20 @@
+{
+	"luci-app-manualconfig": {
+		"description": "System → Manual Config (raw config file editor with backup and rollback)",
+		"read": {
+			"file": {
+				"/etc/config/network": [ "read" ], "/etc/config/wireless": [ "read" ], "/etc/config/firewall": [ "read" ],
+				"/etc/config/dhcp": [ "read" ], "/etc/hosts": [ "read" ], "/etc/dnsmasq.conf": [ "read" ],
+				"/etc/config/ddns": [ "read" ], "/etc/config/nginx": [ "read" ], "/etc/config/wolplus": [ "read" ],
+				"/etc/config/arpbind": [ "read" ], "/etc/config/mwan3": [ "read" ], "/etc/config/smartdns": [ "read" ],
+				"/etc/config/socat": [ "read" ], "/etc/config/parentcontrol": [ "read" ], "/etc/config/autotimeset": [ "read" ]
+			}
+		},
+		"write": {
+			"file": {
+				"/tmp/manualconfig.new": [ "write" ],
+				"/usr/libexec/manualconfig": [ "exec" ]
+			}
+		}
+	}
+}

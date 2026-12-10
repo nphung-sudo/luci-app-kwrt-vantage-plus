@@ -1,0 +1,12 @@
+
+config schedule 'schedule'
+	option enabled '0'
+	option time '04:00'
+	option min_uptime '60'
+	list days 'mon'
+
+config watchdog 'watchdog'
+	option enabled '0'
+	option iface 'phy0-ap0'
+	option minutes '15'
+	option max_per_day '3'

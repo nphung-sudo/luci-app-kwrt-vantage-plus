@@ -1,0 +1,17 @@
+#!/bin/sh /etc/rc.common
+# Keeps the cron entry of the scheduled reboot in sync with /etc/config/autoreboot
+
+START=99
+USE_PROCD=1
+
+start_service() {
+	/usr/bin/autoreboot.sh update
+}
+
+reload_service() {
+	/usr/bin/autoreboot.sh update
+}
+
+service_triggers() {
+	procd_add_reload_trigger "autoreboot"
+}

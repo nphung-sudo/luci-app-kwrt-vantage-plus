@@ -16,9 +16,16 @@ LUCI_DESCRIPTION:=Clearer Status and System pages, safer config editors, schedul
 LUCI_DEPENDS:=+luci-base +ucode +ucode-mod-fs
 LUCI_PKGARCH:=all
 
+define Package/$(PKG_NAME)/conffiles
+/etc/config/autoreboot
+endef
+
 define Package/$(PKG_NAME)/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
+/etc/init.d/autoreboot disable 2>/dev/null
+sed -i '/# autoreboot/d' /etc/crontabs/root 2>/dev/null
+/etc/init.d/cron restart 2>/dev/null
 rm -f /usr/lib/lua/luci/controller/zz/menusort.lua
 rm -f /tmp/luci-indexcache*
 exit 0

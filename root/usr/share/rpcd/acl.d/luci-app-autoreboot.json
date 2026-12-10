@@ -1,0 +1,15 @@
+{
+	"luci-app-autoreboot": {
+		"description": "Grant access to the scheduled reboot settings",
+		"read": {
+			"uci": [ "autoreboot" ],
+			"file": {
+				"/usr/bin/autoreboot.sh": [ "exec" ],
+				"/etc/autoreboot.log": [ "read" ]
+			}
+		},
+		"write": {
+			"uci": [ "autoreboot" ]
+		}
+	}
+}

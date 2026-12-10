@@ -1,0 +1,13 @@
+{
+	"admin/system/syscontrol/autoreboot": {
+		"title": "Reboot Schedule",
+		"order": 35,
+		"action": {
+			"type": "view",
+			"path": "syscontrol/autoreboot"
+		},
+		"depends": {
+			"acl": [ "luci-app-autoreboot" ]
+		}
+	}
+}

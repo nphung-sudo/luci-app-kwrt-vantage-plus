@@ -332,5 +332,75 @@
 				"luci-mod-system-repokeys"
 			]
 		}
+	},
+	"admin/system/system": {
+		"title": "System",
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-config"
+			]
+		}
+	},
+	"admin/system/system/settings": {
+		"title": "Settings",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "system/system-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-config"
+			]
+		}
+	},
+	"admin/system/system/flash": {
+		"title": "Firmware",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "system/flash-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-flash"
+			]
+		}
+	},
+	"admin/system/flash": {
+		"depends": {
+			"acl": [
+				"zz-hidden-duplicate"
+			]
+		}
+	},
+	"admin/system/system/classic": {
+		"order": 900,
+		"firstchild_ineligible": true,
+		"action": {
+			"type": "view",
+			"path": "system/system"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-config"
+			]
+		}
+	},
+	"admin/system/system/flash_classic": {
+		"order": 901,
+		"firstchild_ineligible": true,
+		"action": {
+			"type": "view",
+			"path": "system/flash"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-flash"
+			]
+		}
 	}
 }

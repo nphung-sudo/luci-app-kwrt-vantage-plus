@@ -1,0 +1,25 @@
+{
+	"luci-app-systemplus": {
+		"description": "System → Settings / Firmware status cards; also fixes the stock ZRam algorithm read (rpcd checks the resolved sysfs path)",
+		"read": {
+			"ubus": {
+				"system": [
+					"board",
+					"info"
+				]
+			},
+			"file": {
+				"/lib/upgrade/keep.d": [
+					"list"
+				],
+				"/usr/lib/lua/luci/controller/gpsysupgrade.lua": [
+					"list",
+					"read"
+				],
+				"/sys/devices/virtual/block/zram0/comp_algorithm": [
+					"read"
+				]
+			}
+		}
+	}
+}

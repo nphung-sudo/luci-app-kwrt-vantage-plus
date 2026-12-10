@@ -1,0 +1,9 @@
+{
+	"luci-app-procplus": {
+		"description": "Read-only /proc snapshot for the Status → Processes view (processes-plus)",
+		"read": {
+			"file": { "/usr/libexec/procplus": [ "exec" ] },
+			"ubus": { "file": [ "exec" ] }
+		}
+	}
+}

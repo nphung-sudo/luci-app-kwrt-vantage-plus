@@ -116,5 +116,27 @@
 				"/usr/sbin/nft": "executable"
 			}
 		}
+	},
+	"admin/status/processes": {
+		"action": {
+			"type": "view",
+			"path": "status/processes-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-status-processes"
+			]
+		}
+	},
+	"admin/status/processes/classic": {
+		"action": {
+			"type": "view",
+			"path": "status/processes"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-status-processes"
+			]
+		}
 	}
 }

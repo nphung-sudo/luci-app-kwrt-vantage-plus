@@ -1,0 +1,75 @@
+#!/usr/bin/ucode -S
+// procplus: one JSON snapshot of /proc for the LuCI "Processes" view (status/processes-plus).
+// Read-only. Output: { ticks, ncpu, hz, uptime, load, mem{}, procs[] , svc{pid:name} }
+'use strict';
+import { readfile, lsdir, readlink } from 'fs';
+
+function rd(p) { let s = readfile(p); return s ?? ''; }
+
+let users = {};
+for (let l in split(rd('/etc/passwd'), '\n')) {
+	let f = split(l, ':');
+	if (length(f) > 2) users[f[2]] = f[0];
+}
+
+// total CPU jiffies (all CPUs) and CPU count
+let ticks = 0, idle = 0, ncpu = 0;
+let self = readlink('/proc/self');
+for (let l in split(rd('/proc/stat'), '\n')) {
+	if (substr(l, 0, 4) == 'cpu ') {
+		let v = split(trim(substr(l, 4)), /\s+/);
+		for (let x in slice(v, 0, 8)) ticks += +x;
+		idle = +v[3] + +v[4];
+	}
+	else if (match(l, /^cpu\d+ /)) ncpu++;
+}
+
+let mem = {};
+for (let l in split(rd('/proc/meminfo'), '\n')) {
+	let m = match(l, /^(\w+):\s+(\d+)/);
+	if (m) mem[m[1]] = +m[2];
+}
+
+// procd services -> pids (optional)
+let svc = {};
+try {
+	let ubus = require('ubus');
+	let c = ubus.connect();
+	let list = c ? c.call('service', 'list', {}) : null;
+	for (let name, s in (list ?? {}))
+		for (let iname, inst in (s.instances ?? {}))
+			if (inst.pid) svc[inst.pid] = name;
+} catch (e) {}
+
+let procs = [];
+for (let d in lsdir('/proc')) {
+	if (!match(d, /^\d+$/) || d == self) continue;
+	let st = rd('/proc/' + d + '/stat');
+	let rp = rindex(st, ')');
+	if (rp < 0) continue;
+	let name = substr(st, index(st, '(') + 1, rp - index(st, '(') - 1);
+	let f = split(trim(substr(st, rp + 2)), ' ');
+	let uid = match(rd('/proc/' + d + '/status'), /\nUid:\s+(\d+)/);
+	let cmd = trim(replace(rd('/proc/' + d + '/cmdline'), /\x00/g, ' '));
+	push(procs, {
+		pid: +d, ppid: +f[1], state: f[0], name: name,
+		cmd: cmd,
+		user: uid ? (users[uid[1]] ?? uid[1]) : '',
+		ticks: +f[11] + +f[12],
+		threads: +f[17],
+		start: +f[19],
+		vsz: int(+f[20] / 1024),
+		rss: +f[21] * 4,
+		kthread: (cmd == '' && (+f[1] == 2 || +d == 2)),
+		svc: svc[+d] ?? null
+	});
+}
+
+let la = split(rd('/proc/loadavg'), ' ');
+printf('%J\n', {
+	ticks: ticks, idle: idle, ncpu: ncpu || 1, hz: 100,
+	uptime: +split(rd('/proc/uptime'), ' ')[0],
+	load: [ +la[0], +la[1], +la[2] ],
+	mem: { total: mem.MemTotal, avail: mem.MemAvailable, free: mem.MemFree, cached: (mem.Cached ?? 0) + (mem.Buffers ?? 0), swapTotal: mem.SwapTotal, swapFree: mem.SwapFree },
+	procs: procs
+});

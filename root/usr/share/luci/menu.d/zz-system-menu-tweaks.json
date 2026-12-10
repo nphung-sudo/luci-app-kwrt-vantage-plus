@@ -88,5 +88,33 @@
 				"zz-hidden-duplicate"
 			]
 		}
+	},
+	"admin/status/nftables": {
+		"action": {
+			"type": "view",
+			"path": "status/nftables-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-status-firewall"
+			],
+			"fs": {
+				"/usr/sbin/nft": "executable"
+			}
+		}
+	},
+	"admin/status/nftables/classic": {
+		"action": {
+			"type": "view",
+			"path": "status/nftables"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-status-firewall"
+			],
+			"fs": {
+				"/usr/sbin/nft": "executable"
+			}
+		}
 	}
 }

@@ -1,0 +1,9 @@
+{
+	"luci-app-sshplus": {
+		"description": "SSH Access status header (service state) for System → Administration",
+		"read": {
+			"ubus": { "service": [ "list" ] },
+			"file": { "/etc/dropbear/authorized_keys": [ "read" ] }
+		}
+	}
+}

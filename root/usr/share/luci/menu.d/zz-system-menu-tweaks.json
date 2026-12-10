@@ -247,10 +247,89 @@
 			]
 		}
 	},
+	"admin/system/admin/sshkeys": {
+		"title": "SSH Keys",
+		"action": {
+			"type": "view",
+			"path": "system/sshkeys-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-ssh"
+			],
+			"fs": {
+				"/usr/sbin/dropbear": "executable"
+			}
+		}
+	},
 	"admin/system/admin/uhttpd": {
 		"depends": {
 			"acl": [
 				"zz-hidden-duplicate"
+			]
+		}
+	},
+	"admin/system/admin/dropbear": {
+		"action": {
+			"type": "view",
+			"path": "system/dropbear-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-ssh"
+			],
+			"fs": {
+				"/usr/sbin/dropbear": "executable"
+			}
+		}
+	},
+	"admin/system/admin/repokeys": {
+		"action": {
+			"type": "view",
+			"path": "system/repokeys-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-repokeys"
+			]
+		}
+	},
+	"admin/system/admin/classic_dropbear": {
+		"action": {
+			"type": "view",
+			"path": "system/dropbear"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-ssh"
+			],
+			"fs": {
+				"/usr/sbin/dropbear": "executable"
+			}
+		}
+	},
+	"admin/system/admin/classic_sshkeys": {
+		"action": {
+			"type": "view",
+			"path": "system/sshkeys"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-ssh"
+			],
+			"fs": {
+				"/usr/sbin/dropbear": "executable"
+			}
+		}
+	},
+	"admin/system/admin/classic_repokeys": {
+		"action": {
+			"type": "view",
+			"path": "system/repokeys"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-repokeys"
 			]
 		}
 	}

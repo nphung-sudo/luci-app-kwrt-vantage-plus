@@ -209,5 +209,29 @@
 				}
 			}
 		}
+	},
+	"admin/status/logs/syslog": {
+		"action": {
+			"type": "view",
+			"path": "status/logs-plus"
+		}
+	},
+	"admin/status/logs/dmesg": {
+		"action": {
+			"type": "view",
+			"path": "status/logs-plus"
+		}
+	},
+	"admin/status/logs/classic_syslog": {
+		"action": {
+			"type": "view",
+			"path": "status/syslog"
+		}
+	},
+	"admin/status/logs/classic_dmesg": {
+		"action": {
+			"type": "view",
+			"path": "status/dmesg"
+		}
 	}
 }

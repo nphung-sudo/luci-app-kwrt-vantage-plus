@@ -1,0 +1,9 @@
+{
+	"luci-app-logsplus": {
+		"description": "Uptime for kernel log timestamps in Status → System/Kernel Log (logs-plus)",
+		"read": {
+			"file": { "/proc/uptime": [ "read" ] },
+			"ubus": { "file": [ "read" ] }
+		}
+	}
+}

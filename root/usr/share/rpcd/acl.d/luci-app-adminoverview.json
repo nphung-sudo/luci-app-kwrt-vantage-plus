@@ -1,0 +1,10 @@
+{
+	"luci-app-adminoverview": {
+		"description": "Read-only login/access summary for System → Administration → Overview",
+		"read": {
+			"uci": [ "dropbear", "firewall", "nginx" ],
+			"file": { "/etc/dropbear/authorized_keys": [ "read" ] },
+			"ubus": { "file": [ "read" ], "uci": [ "get" ] }
+		}
+	}
+}

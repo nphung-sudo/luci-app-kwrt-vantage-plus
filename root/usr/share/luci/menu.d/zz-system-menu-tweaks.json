@@ -233,5 +233,25 @@
 			"type": "view",
 			"path": "status/dmesg"
 		}
+	},
+	"admin/system/admin/overview": {
+		"title": "Overview",
+		"order": 0,
+		"action": {
+			"type": "view",
+			"path": "system/admin-overview"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-config"
+			]
+		}
+	},
+	"admin/system/admin/uhttpd": {
+		"depends": {
+			"acl": [
+				"zz-hidden-duplicate"
+			]
+		}
 	}
 }

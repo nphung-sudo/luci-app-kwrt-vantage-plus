@@ -176,5 +176,38 @@
 				}
 			]
 		}
+	},
+	"admin/status/wifihistory": {
+		"title": "WiFi Clients",
+		"action": {
+			"type": "view",
+			"path": "status/wifi-clients"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-wifihistory"
+			],
+			"uci": {
+				"wireless": {
+					"@wifi-device": true
+				}
+			}
+		}
+	},
+	"admin/status/wifihistory/classic": {
+		"action": {
+			"type": "view",
+			"path": "status/wifihistory"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-wifihistory"
+			],
+			"uci": {
+				"wireless": {
+					"@wifi-device": true
+				}
+			}
+		}
 	}
 }

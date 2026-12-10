@@ -431,5 +431,28 @@
 				"cpufreq": true
 			}
 		}
+	},
+	"admin/system/footstrap-files": {
+		"action": {
+			"type": "view",
+			"path": "system/files-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-footstrap-files"
+			]
+		},
+		"title": "File Manager"
+	},
+	"admin/system/footstrap-files/classic": {
+		"action": {
+			"type": "view",
+			"path": "footstrap-files/browser"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-footstrap-files"
+			]
+		}
 	}
 }

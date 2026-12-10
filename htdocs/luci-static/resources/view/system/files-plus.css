@@ -1,0 +1,38 @@
+/* files-plus.css — Vantage fixes for luci-app-footstrap-files (view system/files-plus).
+ * 1. Footstrap uses the LuCI "export tier" colour variables, which Vantage does not define, so the
+ *    crumb bar etc. fell back to light colours. Map them onto Vantage tokens.
+ * 2. The Actions cell was display:flex, which takes it out of the table layout; its buttons spilled
+ *    into the next rows. Keep it a table cell, one line, compact buttons.
+ * 3. Smaller list icons, no wrapping of size / date. */
+body { /* whole page while Files is open: the editor and dialogs are modals outside .fsf */
+	--background-color-low: var(--s1, rgba(127,127,127,.08));
+	--background-color-high: var(--s2, rgba(127,127,127,.12));
+	--primary-color-medium: var(--info, #3b82f6);
+	--on-primary-color: #fff;
+	--text-color-medium: var(--text-3, #888);
+	--text-color-low: var(--text-3, #888);
+	--border-color-low: var(--line, rgba(127,127,127,.25));
+	--border-color-medium: var(--line-2, rgba(127,127,127,.4));
+	--error-color-medium: var(--err, #e5534b);
+	--on-error-color: #fff;
+}
+.fsf > h2:first-of-type { display: none; }
+.fsf .fsf-crumbs { background: var(--s1, rgba(127,127,127,.08)); border: 1px solid var(--line, rgba(127,127,127,.25)); color: var(--text-2, inherit); }
+.fsf .fsf-crumbs a { color: var(--info, #3b82f6); }
+
+/* listing */
+.fsf .table .tr.fsf-row > .td { padding-top: .3em; padding-bottom: .3em; vertical-align: middle; }
+.fsf .table:not(.fs-stacked) .td.fsf-actions { display: table-cell; white-space: nowrap; width: 1%; text-align: right; }
+.fsf .table:not(.fs-stacked) .td.fsf-actions .btn { padding: 0; width: 30px; height: 28px; min-height: 0; margin: 0 0 0 3px; vertical-align: middle; }
+.fsf .table:not(.fs-stacked) .td.fsf-actions .btn svg { width: 16px; height: 16px; }
+.fsf .table:not(.fs-stacked) .th:last-child { text-align: right; }
+.fsf .td[data-title="Size"], .fsf .td[data-title="Modified"] { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fsf .td[data-title="Modified"], .fsf .td[data-title="Type"] { color: var(--text-2, inherit); font-size: .9em; }
+.fsf .fsf-nameline a { color: var(--text, inherit); font-weight: 500; }
+.fsf .fsf-nameline a:hover { color: var(--info, #3b82f6); }
+.fsf .fsf-owner { color: var(--text-3, #888); }
+/* row actions only light up on hover; delete stays visible but quiet */
+.fsf .table:not(.fs-stacked) .tr.fsf-row .td.fsf-actions .btn { opacity: .55; }
+.fsf .table:not(.fs-stacked) .tr.fsf-row:hover .td.fsf-actions .btn { opacity: 1; }
+.fsf .table:not(.fs-stacked) .td.fsf-actions .btn.cbi-button-negative { color: var(--err, #e5534b); border-color: transparent; background: transparent; }
+@media (hover: none) { .fsf .table .tr.fsf-row .td.fsf-actions .btn { opacity: 1; } }

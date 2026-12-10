@@ -454,5 +454,29 @@
 				"luci-app-footstrap-files"
 			]
 		}
+	},
+	"admin/system/syscontrol/reboot": {
+		"title": "Reboot",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "system/power-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-syscontrol"
+			]
+		}
+	},
+	"admin/system/syscontrol/shutdown": {
+		"action": {
+			"type": "view",
+			"path": "syscontrol/shutdown"
+		},
+		"depends": {
+			"acl": [
+				"zz-hidden-duplicate"
+			]
+		}
 	}
 }

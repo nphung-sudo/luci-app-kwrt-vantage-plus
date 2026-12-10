@@ -502,5 +502,32 @@
 				"luci-app-sysctl"
 			]
 		}
+	},
+	"admin/system/leds": {
+		"title": "LED Configuration",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "system/leds-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-config"
+			],
+			"fs": {
+				"/sys/class/leds": "directory"
+			}
+		}
+	},
+	"admin/system/leds/classic": {
+		"action": {
+			"type": "view",
+			"path": "system/leds"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-config"
+			]
+		}
 	}
 }

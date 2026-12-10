@@ -1,0 +1,13 @@
+{
+	"luci-app-ledsplus": {
+		"description": "System → LED Configuration overview: device-tree LED roles and network device list",
+		"read": {
+			"file": {
+				"/sys/class/net": [ "list" ],
+				"/sys/firmware/devicetree/base/aliases/led-*": [ "read" ],
+				"/sys/firmware/devicetree/base/leds/*/function": [ "read" ],
+				"/sys/firmware/devicetree/base/leds/*/label": [ "read" ]
+			}
+		}
+	}
+}

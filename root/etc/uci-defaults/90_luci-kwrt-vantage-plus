@@ -2,6 +2,9 @@
 # Runs once after install (and on first boot after a sysupgrade that keeps the package).
 /etc/init.d/autoreboot enable
 /etc/init.d/autoreboot restart 2>/dev/null
+# led-load idles unless an LED rule has load_heartbeat 1
+/etc/init.d/led-load enable
+/etc/init.d/led-load restart 2>/dev/null
 /etc/init.d/rpcd reload 2>/dev/null
 rm -f /tmp/luci-indexcache* 2>/dev/null
 rm -rf /tmp/luci-modulecache 2>/dev/null

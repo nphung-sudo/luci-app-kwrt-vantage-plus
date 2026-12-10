@@ -24,6 +24,8 @@ define Package/$(PKG_NAME)/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 /etc/init.d/autoreboot disable 2>/dev/null
+/etc/init.d/led-load stop 2>/dev/null
+/etc/init.d/led-load disable 2>/dev/null
 sed -i '/# autoreboot/d' /etc/crontabs/root 2>/dev/null
 /etc/init.d/cron restart 2>/dev/null
 rm -f /usr/lib/lua/luci/controller/zz/menusort.lua

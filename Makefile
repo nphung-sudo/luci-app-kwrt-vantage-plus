@@ -19,6 +19,7 @@ LUCI_PKGARCH:=all
 define Package/$(PKG_NAME)/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
+rm -f /usr/lib/lua/luci/controller/zz/menusort.lua
 rm -f /tmp/luci-indexcache*
 exit 0
 endef

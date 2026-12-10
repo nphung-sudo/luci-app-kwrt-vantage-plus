@@ -1,0 +1,92 @@
+{
+	"admin/system/syscontrol": {
+		"title": "System Control",
+		"depends": {
+			"acl": [
+				"luci-app-syscontrol"
+			],
+			"uci": {
+				"system": true
+			}
+		}
+	},
+	"admin/system/reboot": {
+		"depends": {
+			"acl": [
+				"zz-hidden-duplicate"
+			]
+		}
+	},
+	"admin/system/shutdown": {
+		"depends": {
+			"acl": [
+				"zz-hidden-duplicate"
+			]
+		}
+	},
+	"admin/system/release_ram": {
+		"depends": {
+			"acl": [
+				"zz-hidden-duplicate"
+			]
+		}
+	},
+	"admin/network/wireless": {
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-config"
+			],
+			"uci": {
+				"wireless": {
+					"@wifi-device": true
+				}
+			}
+		}
+	},
+	"admin/network/wireless/overview": {
+		"title": "Overview",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "network/wireless"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-config"
+			],
+			"uci": {
+				"wireless": {
+					"@wifi-device": true
+				}
+			}
+		}
+	},
+	"admin/network/wireless/channel_analysis": {
+		"title": "Channel Analysis",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "status/channel_analysis"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-status-channel_analysis"
+			],
+			"uci": {
+				"wireless": {
+					"@wifi-device": true
+				}
+			}
+		}
+	},
+	"admin/status/channel_analysis": {
+		"depends": {
+			"acl": [
+				"zz-hidden-duplicate"
+			]
+		}
+	}
+}

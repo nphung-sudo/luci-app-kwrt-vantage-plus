@@ -3,4 +3,6 @@
 /etc/init.d/rpcd reload 2>/dev/null
 rm -f /tmp/luci-indexcache* 2>/dev/null
 rm -rf /tmp/luci-modulecache 2>/dev/null
+# sort submenus A-Z (needs the web server up; harmless if it is not)
+/usr/bin/luci-menu-sort >/dev/null 2>&1
 exit 0

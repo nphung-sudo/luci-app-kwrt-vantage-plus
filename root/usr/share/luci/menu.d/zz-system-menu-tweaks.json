@@ -138,5 +138,43 @@
 				"luci-mod-status-processes"
 			]
 		}
+	},
+	"admin/status/routesj": {
+		"action": {
+			"type": "view",
+			"path": "status/routes-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-status-routes-json"
+			],
+			"fs": [
+				{
+					"/usr/libexec/ip-tiny": "executable"
+				},
+				{
+					"/usr/libexec/ip-full": "executable"
+				}
+			]
+		}
+	},
+	"admin/status/routesj/classic": {
+		"action": {
+			"type": "view",
+			"path": "status/routesj"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-status-routes-json"
+			],
+			"fs": [
+				{
+					"/usr/libexec/ip-tiny": "executable"
+				},
+				{
+					"/usr/libexec/ip-full": "executable"
+				}
+			]
+		}
 	}
 }

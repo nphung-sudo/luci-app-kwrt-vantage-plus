@@ -1,0 +1,8 @@
+{
+	"luci-app-routesplus": {
+		"description": "Device names and interface map for the Status → Routing view (routes-plus)",
+		"read": {
+			"ubus": { "luci-rpc": [ "getHostHints" ], "network.interface": [ "dump" ] }
+		}
+	}
+}

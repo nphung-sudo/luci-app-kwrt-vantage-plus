@@ -1,0 +1,17 @@
+luci-app-kwrt-vantage-plus
+
+Original code in this repository: Apache-2.0 (see Makefile PKG_LICENSE).
+
+Some files are modified copies of views from other projects. They keep the
+license of their origin:
+
+  htdocs/.../view/system/system-plus.js     luci-mod-system  system.js  (OpenWrt LuCI, Apache-2.0)
+  htdocs/.../view/system/flash-plus.js      luci-mod-system  flash.js   (OpenWrt LuCI, Apache-2.0)
+  htdocs/.../view/system/sshkeys-plus.js    luci-mod-system  sshkeys.js (OpenWrt LuCI, Apache-2.0)
+  htdocs/.../view/system/repokeys-plus.js   luci-mod-system  repokeys.js (OpenWrt LuCI, Apache-2.0)
+  htdocs/.../view/system/files-plus.js      luci-app-footstrap-files browser.js (license: see upstream package)
+  htdocs/.../view/system/sysctl-plus.js     luci-app-sysctl sysctl.js 1.7.1 (license: see upstream package)
+  src/files/browser.orig.js, src/sysctl/sysctl.orig.js   unmodified upstream copies, kept as patch input
+
+The upstream license of luci-app-footstrap-files and luci-app-sysctl was not
+stated in the installed packages. Check upstream before redistributing them.

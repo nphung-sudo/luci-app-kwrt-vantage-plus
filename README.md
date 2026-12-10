@@ -1,11 +1,66 @@
 # luci-app-kwrt-vantage-plus
 
-Rewritten LuCI pages for **Kwrt** (OpenWrt) with the **Vantage** theme. **Not a theme.**
+Rewritten LuCI pages for **Kwrt** (OpenWrt) with the **Vantage** theme: clearer Status and System pages, safer config editors, scheduled reboot + 5GHz watchdog. **Not a theme.**
 
-## Build
+Các trang LuCI viết lại cho Kwrt, dùng với theme Vantage. Đây không phải theme. Mỗi trang gốc vẫn còn và mở được qua đường dẫn `.../classic`.
+
+Đã dùng thực tế trên JDCloud RE-SS-01 (IPQ6018), Kwrt 25.12, LuCI 27.285, opkg, luci-theme-vantage 1.0.4.
+
+## Các trang
+
+| Menu | Thay đổi | Cần plugin |
+|---|---|---|
+| Status → Firewall | Chain gập/mở, lọc theo bảng, tìm kiếm, cột Hits | — |
+| Status → Processes | Thẻ CPU/RAM, bảng tiến trình dễ đọc | — |
+| Status → Routing | Thẻ Internet IPv4/IPv6, mạng nội bộ; tab Routes / Devices | — |
+| Status → WiFi Clients | Thẻ tóm tắt, lọc theo trạng thái, tín hiệu | luci-app-wifihistory |
+| Status → System Log / Kernel Log | Tách cột giờ/mức/nguồn, nhóm theo ngày, lọc | — |
+| System → Administration → Overview | Tổng quan SSH và web UI, gợi ý bảo mật | — |
+| System → Administration → SSH Access / SSH Keys / Repo Public Keys | Thẻ trạng thái, bảng khoá | — |
+| System → System → Settings / Firmware | Thẻ thiết bị; Firmware gom sao lưu, cài firmware, file giữ lại, reset | — |
+| System → Manual Config | Sửa file cấu hình: kiểm tra cú pháp, xem khác biệt, tự khôi phục sau 90 giây nếu không xác nhận | luci-app-advancedplus |
+| System → CPU Setting | Xung nhịp, nhiệt độ, thời gian chạy ở mỗi mức | luci-app-cpufreq |
+| System → Storage | Tổng quan ổ đĩa chỉ đọc, độ mòn eMMC (thay Disk Man) | luci-app-diskman |
+| System → File Manager | Sửa giao diện tối cho trình quản lý file | luci-app-footstrap-files |
+| System → Kernel Parameters | Khối "In effect": tham số đang có hiệu lực, chỗ trùng hoặc lệch | luci-app-sysctl |
+| System → System Control → Reboot | Reboot / Force reboot / Power off, trạng thái, lịch sử | luci-app-syscontrol |
+| System → System Control → Reboot Schedule | Reboot theo lịch + 5GHz watchdog (ath11k) | luci-app-syscontrol |
+| Mọi menu con | Sắp xếp A→Z (`luci-menu-sort`) | — |
+
+Thiếu plugin nào thì menu tương ứng tự ẩn, không gây lỗi.
+
+## Cài đặt
 
 ```sh
-./tools/build-ipk.sh          # -> dist/luci-app-kwrt-vantage-plus_<ver>_all.ipk (no SDK needed)
+# trên PC (bash, tar, gzip)
+./tools/build-ipk.sh                       # -> dist/luci-app-kwrt-vantage-plus_<ver>_all.ipk
+scp -O dist/*.ipk root@10.0.0.1:/tmp/
+# trên router
+opkg install /tmp/luci-app-kwrt-vantage-plus_*_all.ipk
 ```
 
-Or put the repo into an OpenWrt SDK/buildroot feed and run `make package/luci-app-kwrt-vantage-plus/compile`.
+Hoặc đặt repo vào feed của OpenWrt SDK/buildroot rồi `make package/luci-app-kwrt-vantage-plus/compile`.
+
+Sau khi cài:
+- Nhấn Ctrl+F5 trong trình duyệt.
+- **Reboot Schedule** và **5GHz Watchdog** được cài ở trạng thái **tắt**. Bật trong System → System Control → Reboot Schedule.
+- Cài thêm plugin có menu mới thì chạy lại `luci-menu-sort` để sắp lại menu.
+
+Gỡ: `opkg remove luci-app-kwrt-vantage-plus`. Lệnh này xoá cron của autoreboot và menu đã sắp.
+
+## Cấu trúc
+
+```
+htdocs/   -> /www  (view JS/CSS)
+root/     -> /     (menu.d, rpcd ACL, script, init, config mặc định)
+src/      công cụ dựng lại các trang là bản vá của view gốc (xem src/README.md)
+tools/    build-ipk.sh
+```
+
+## Lưu ý
+
+- Màu sắc dùng biến CSS của Vantage, có giá trị dự phòng. Theme khác vẫn chạy được nhưng màu có thể lệch.
+- Settings/Firmware, File Manager, Kernel Parameters và SSH Keys là **bản vá trên view gốc**. Khi plugin hoặc LuCI nâng cấp lớn, dựng lại bằng các script trong `src/`.
+- Manual Config ghi trực tiếp vào file cấu hình. Luôn có bản sao lưu trong `/root/manual-config-backup` (giữ 5 bản).
+
+Xem [NOTICE](NOTICE) về nguồn gốc mã.

@@ -478,5 +478,29 @@
 				"zz-hidden-duplicate"
 			]
 		}
+	},
+	"admin/system/sysctl": {
+		"title": "Kernel Parameters",
+		"order": 65,
+		"action": {
+			"type": "view",
+			"path": "system/sysctl-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sysctl"
+			]
+		}
+	},
+	"admin/system/sysctl/classic": {
+		"action": {
+			"type": "view",
+			"path": "sysctl"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-sysctl"
+			]
+		}
 	}
 }

@@ -402,5 +402,34 @@
 				"luci-mod-system-flash"
 			]
 		}
+	},
+	"admin/system/cpufreq": {
+		"action": {
+			"type": "view",
+			"path": "system/cpufreq-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-cpufreq"
+			],
+			"uci": {
+				"cpufreq": true
+			}
+		},
+		"title": "CPU Setting"
+	},
+	"admin/system/cpufreq/classic": {
+		"action": {
+			"type": "view",
+			"path": "cpufreq"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-cpufreq"
+			],
+			"uci": {
+				"cpufreq": true
+			}
+		}
 	}
 }

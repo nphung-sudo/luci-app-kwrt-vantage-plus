@@ -1,0 +1,33 @@
+{
+	"luci-app-cpufreqplus": {
+		"description": "CPU Freq page: live clock, time-in-state and temperatures",
+		"read": {
+			"file": {
+				"/sys/devices/system/cpu/cpufreq/policy*/scaling_cur_freq": [
+					"read"
+				],
+				"/sys/devices/system/cpu/cpufreq/policy*/scaling_governor": [
+					"read"
+				],
+				"/sys/devices/system/cpu/cpufreq/policy*/stats/time_in_state": [
+					"read"
+				],
+				"/sys/class/thermal": [
+					"list"
+				],
+				"/sys/devices/virtual/thermal/thermal_zone*/type": [
+					"read"
+				],
+				"/sys/devices/virtual/thermal/thermal_zone*/temp": [
+					"read"
+				],
+				"/sys/class/thermal/thermal_zone*/type": [
+					"read"
+				],
+				"/sys/class/thermal/thermal_zone*/temp": [
+					"read"
+				]
+			}
+		}
+	}
+}

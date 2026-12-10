@@ -1,0 +1,88 @@
+#!/usr/bin/ucode
+// /usr/libexec/storageinfo — read-only JSON snapshot for LuCI System → Storage (view system/storage).
+// Never writes anything.
+import { readfile, lsdir, popen, stat, readlink } from 'fs';
+
+function rd(p) { let s = readfile(p); return s == null ? null : trim(s); }
+function cmd(c) { let p = popen(c, 'r'); if (!p) return ''; let s = p.read('all'); p.close(); return s ?? ''; }
+
+let out = { disks: [], loops: [], mounts: [], swaps: [], fstab: [], uptime: +split(rd('/proc/uptime') ?? '0', ' ')[0] };
+
+// block info: UUID / LABEL / TYPE per device
+let binfo = {};
+for (let l in split(cmd('block info 2>/dev/null'), '\n')) {
+	let m = match(l, /^\/dev\/([^:]+): (.*)$/);
+	if (!m) continue;
+	let o = {};
+	for (let kv in match(m[2], /([A-Z_]+)="([^"]*)"/g)) o[lc(kv[1])] = kv[2];
+	binfo[m[1]] = o;
+}
+
+// mounts + usage (df -k, busybox)
+let mnt = {};
+for (let l in split(rd('/proc/mounts') ?? '', '\n')) {
+	let f = split(l, ' ');
+	if (length(f) < 4) continue;
+	mnt[f[1]] = { src: f[0], target: f[1], fstype: f[2], ro: index(split(f[3], ','), 'ro') >= 0 };
+}
+for (let l in split(cmd('df -k 2>/dev/null'), '\n')) {
+	let f = split(replace(l, /\s+/g, ' '), ' ');
+	if (length(f) < 6 || f[0] == 'Filesystem' || !mnt[f[5]]) continue;
+	let m = mnt[f[5]];
+	if (m.target != '/' && !match(m.fstype, /^(tmpfs|devtmpfs|proc|sysfs|cgroup.*|debugfs|pstore|bpf|tracefs|securityfs|configfs|devpts|mqueue|hugetlbfs|ramfs)$/) || m.target == '/tmp')
+		push(out.mounts, { ...m, total: +f[1] * 1024, used: +f[2] * 1024, avail: +f[3] * 1024 });
+}
+function mountOf(dev) {
+	for (let t, m in mnt) if (m.src == '/dev/' + dev) return t;
+	return null;
+}
+
+// disks and partitions
+for (let d in lsdir('/sys/block') ?? []) {
+	if (!match(d, /^(mmcblk\d+|sd[a-z]+|nvme\d+n\d+|vd[a-z]+)$/)) continue;
+	let sz = +(rd(`/sys/block/${d}/size`) ?? 0) * 512;
+	let disk = { name: d, size: sz, removable: rd(`/sys/block/${d}/removable`) == '1', model: rd(`/sys/block/${d}/device/model`) ?? rd(`/sys/block/${d}/device/name`),
+		vendor: rd(`/sys/block/${d}/device/vendor`), type: rd(`/sys/block/${d}/device/type`), parts: [] };
+	let st = split(replace(rd(`/sys/block/${d}/stat`) ?? '', /^\s+/, ''), /\s+/);
+	disk.read_bytes = +st[2] * 512; disk.written_bytes = +st[6] * 512;
+	if (match(d, /^mmcblk/)) {
+		disk.emmc = { date: rd(`/sys/block/${d}/device/date`), manfid: rd(`/sys/block/${d}/device/manfid`), fwrev: rd(`/sys/block/${d}/device/fwrev`),
+			life_time: rd(`/sys/block/${d}/device/life_time`), pre_eol: rd(`/sys/block/${d}/device/pre_eol_info`) };
+	}
+	for (let p in lsdir(`/sys/block/${d}`) ?? []) {
+		if (index(p, d) != 0 || !stat(`/sys/block/${d}/${p}/partition`)) continue;
+		let ue = {};
+		for (let l in split(rd(`/sys/block/${d}/${p}/uevent`) ?? '', '\n')) { let kv = split(l, '=', 2); ue[kv[0]] = kv[1]; }
+		let b = binfo[p] ?? {};
+		push(disk.parts, { name: p, num: +rd(`/sys/block/${d}/${p}/partition`), start: +rd(`/sys/block/${d}/${p}/start`) * 512,
+			size: +rd(`/sys/block/${d}/${p}/size`) * 512, partname: ue.PARTNAME, fstype: b.type, label: b.label, uuid: b.uuid, mount: mountOf(p) ?? b.mount });
+	}
+	disk.parts = sort(disk.parts, (a, b) => a.num - b.num);
+	push(out.disks, disk);
+}
+
+// loop devices (e.g. the overlay inside a file)
+for (let d in lsdir('/sys/block') ?? []) {
+	if (!match(d, /^loop\d+$/)) continue;
+	let bf = rd(`/sys/block/${d}/loop/backing_file`);
+	if (!bf) continue;
+	let b = binfo[d] ?? {};
+	push(out.loops, { name: d, backing: bf, size: +rd(`/sys/block/${d}/size`) * 512, fstype: b.type, label: b.label, mount: mountOf(d) ?? b.mount });
+}
+
+for (let l in slice(split(rd('/proc/swaps') ?? '', '\n'), 1)) {
+	let f = split(replace(l, /\s+/g, ' '), ' ');
+	if (length(f) >= 5) push(out.swaps, { name: f[0], type: f[1], size: +f[2] * 1024, used: +f[3] * 1024, prio: +f[4] });
+}
+
+// fstab (uci) mount entries
+let cur = null;
+for (let l in split(cmd('uci -q show fstab'), '\n')) {
+	let m = match(l, /^fstab\.([^.=]+)=(\w+)$/);
+	if (m) { cur = m[2] == 'mount' ? { sid: m[1] } : null; if (cur) push(out.fstab, cur); continue; }
+	m = match(l, /^fstab\.[^.]+\.(\w+)=(.*)$/);
+	if (m && cur) cur[m[1]] = replace(m[2], /^'|'$/g, '');
+}
+for (let f in out.fstab) f.mounted = !!(f.target && mnt[f.target]);
+
+print(sprintf('%J\n', out));

@@ -1,0 +1,8 @@
+{
+	"luci-app-storageinfo": {
+		"description": "System → Storage: read-only storage overview",
+		"read": {
+			"file": { "/usr/libexec/storageinfo": [ "exec" ] }
+		}
+	}
+}

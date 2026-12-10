@@ -19,4 +19,12 @@ function index()
 			c.acl_depends = { "luci-app-advancedplus" }
 		end
 	end
+
+	-- luci-app-diskman: read-only "Storage" overview as landing page; Disk Man stays at .../diskman/disks
+	if nixio.fs.access("/usr/lib/lua/luci/controller/diskman.lua") and nixio.fs.access("/www/luci-static/resources/view/system/storage.js") then
+		local d = node("admin", "system", "diskman")
+		d.title = "Storage"
+		d.action = view("system/storage")
+		d.acl_depends = { "luci-app-storageinfo" }
+	end
 end

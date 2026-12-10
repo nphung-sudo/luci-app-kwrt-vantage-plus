@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Build inside an OpenWrt/Kwrt buildroot or SDK feed:
+#   ./scripts/feeds ... ; make package/luci-app-kwrt-vantage-plus/compile
+# Without an SDK, build the .ipk on any machine with:  ./tools/build-ipk.sh
+
+include $(TOPDIR)/rules.mk
+
+PKG_NAME:=luci-app-kwrt-vantage-plus
+PKG_VERSION:=1.0.0
+PKG_RELEASE:=1
+PKG_LICENSE:=Apache-2.0
+
+LUCI_TITLE:=Rewritten LuCI pages for Kwrt with the Vantage theme
+LUCI_DESCRIPTION:=Clearer Status and System pages, safer config editors, scheduled reboot and 5GHz watchdog.
+LUCI_DEPENDS:=+luci-base +ucode +ucode-mod-fs
+LUCI_PKGARCH:=all
+
+define Package/$(PKG_NAME)/prerm
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+rm -f /tmp/luci-indexcache*
+exit 0
+endef
+
+include $(TOPDIR)/feeds/luci/luci.mk
+
+# call BuildPackage - OpenWrt buildroot signature

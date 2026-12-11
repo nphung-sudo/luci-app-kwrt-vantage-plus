@@ -529,5 +529,56 @@
 				"luci-mod-system-config"
 			]
 		}
+	},
+	"admin/system/mounts": {
+		"title": "Mount Points",
+		"order": 50,
+		"action": {
+			"type": "view",
+			"path": "system/mounts-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-mounts"
+			],
+			"fs": {
+				"/sbin/block": "executable"
+			}
+		}
+	},
+	"admin/system/mounts/classic": {
+		"action": {
+			"type": "view",
+			"path": "system/mounts"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-mounts"
+			]
+		}
+	},
+	"admin/system/partexp": {
+		"title": "Partition Expansion",
+		"order": 54,
+		"action": {
+			"type": "view",
+			"path": "system/partexp-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-partexp"
+			]
+		}
+	},
+	"admin/system/partexp/classic": {
+		"action": {
+			"type": "view",
+			"path": "partexp"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-partexp"
+			]
+		}
 	}
 }

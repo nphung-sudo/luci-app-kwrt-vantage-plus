@@ -1,0 +1,16 @@
+#cbi-fstab > h2 { display: none; }
+#cbi-fstab .mp-now h3 { margin: .2em 0 .5em; font-size: 1em; }
+#cbi-fstab .mp-now h3 + table { margin-bottom: 1.2em; }
+#cbi-fstab .mp-table td { vertical-align: middle; }
+#cbi-fstab .mp-table code { background: var(--s2, rgba(127,127,127,.12)); font-family: var(--v-mono, monospace); font-size: .9em; padding: 1px 5px; border-radius: 4px; }
+#cbi-fstab .mp-sub { color: var(--text-3, #888); font-size: .82em; margin-top: 2px; }
+#cbi-fstab .mp-dev { color: var(--text-2, inherit); font-size: .9em; }
+#cbi-fstab .mp-use { min-width: 180px; }
+#cbi-fstab .mp-act { text-align: right; white-space: nowrap; }
+#cbi-fstab .mp-bar { height: 6px; border-radius: 3px; background: var(--s3, rgba(127,127,127,.2)); overflow: hidden; }
+#cbi-fstab .mp-bar > div { height: 100%; background: var(--ok, #3fb950); }
+#cbi-fstab .mp-bar.mp-bar-warn > div { background: var(--warn, #d29922); }
+#cbi-fstab .mp-note { border: 1px solid color-mix(in srgb, var(--info, #4c8dff) 40%, transparent); background: color-mix(in srgb, var(--info, #4c8dff) 8%, transparent); border-radius: 10px; padding: 10px 14px; font-size: .9em; }
+#cbi-fstab .mp-note ul { margin: 6px 0 0 1.2em; padding: 0; }
+#cbi-fstab .tr.placeholder .td, #cbi-fstab .tr.placeholder td { width: auto !important; white-space: nowrap; }
+.mp-warn { color: var(--warn, #d29922); }

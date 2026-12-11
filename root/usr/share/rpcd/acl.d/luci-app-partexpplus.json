@@ -1,0 +1,16 @@
+{
+	"luci-app-partexpplus": {
+		"description": "System → Partition Expansion preview: disk/partition layout, mounts and swap (read-only)",
+		"read": {
+			"file": {
+				"/proc/*/mountinfo": [ "read" ],
+				"/proc/swaps": [ "read" ],
+				"/sys/block/*": [ "list", "read" ],
+				"/sys/devices/*": [ "list", "read" ]
+			},
+			"ubus": {
+				"luci": [ "getMountPoints" ]
+			}
+		}
+	}
+}

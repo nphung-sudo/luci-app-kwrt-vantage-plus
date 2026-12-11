@@ -10,10 +10,13 @@ license of their origin:
   htdocs/.../view/system/sshkeys-plus.js    luci-mod-system  sshkeys.js (OpenWrt LuCI, Apache-2.0)
   htdocs/.../view/system/repokeys-plus.js   luci-mod-system  repokeys.js (OpenWrt LuCI, Apache-2.0)
   htdocs/.../view/system/leds-plus.js      luci-mod-system  leds.js    (OpenWrt LuCI, Apache-2.0)
+  htdocs/.../view/system/mounts-plus.js    luci-mod-system  mounts.js  (OpenWrt LuCI, Apache-2.0)
   htdocs/.../view/system/files-plus.js      luci-app-footstrap-files browser.js (license: see upstream package)
   htdocs/.../view/system/sysctl-plus.js     luci-app-sysctl sysctl.js 1.7.1 (license: see upstream package)
-  src/files/browser.orig.js, src/sysctl/sysctl.orig.js, src/leds/leds.orig.js
+  htdocs/.../view/system/partexp-plus.js   luci-app-partexp partexp.js 2.0.5 (sirpdboy, license: see upstream package)
+  src/files/browser.orig.js, src/sysctl/sysctl.orig.js, src/leds/leds.orig.js,
+  src/mounts/mounts.orig.js, src/partexp/partexp.orig.js
                                             unmodified upstream copies, kept as patch input
 
-The upstream license of luci-app-footstrap-files and luci-app-sysctl was not
+The upstream license of luci-app-footstrap-files, luci-app-sysctl and luci-app-partexp was not
 stated in the installed packages. Check upstream before redistributing them.

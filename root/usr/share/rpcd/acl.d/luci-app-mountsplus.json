@@ -1,0 +1,11 @@
+{
+	"luci-app-mountsplus": {
+		"description": "System → Mount Points 'In use now': active swap and whether /etc/rc.local starts it",
+		"read": {
+			"file": {
+				"/proc/swaps": [ "read" ],
+				"/etc/rc.local": [ "read" ]
+			}
+		}
+	}
+}

@@ -1,0 +1,16 @@
+.pp-root > h2 { display: none; }
+.pp-root .pp-descr { margin: .2em 0 1em; color: var(--text-2, inherit); font-size: .9em; }
+.pp-root .pp-descr .info-note { padding: 0; margin: 0; }
+.pp-section { padding: 12px 16px; }
+.pp-section h3 { margin: 0 0 .5em; font-size: 1em; }
+.pp-table code { background: var(--s2, rgba(127,127,127,.12)); font-family: var(--v-mono, monospace); font-size: .9em; padding: 1px 5px; border-radius: 4px; }
+.pp-sub { color: var(--text-3, #888); font-size: .82em; margin-top: 2px; }
+.pp-badge { margin-left: 6px; font-size: .75em; padding: 1px 6px; border-radius: 8px; background: color-mix(in srgb, var(--warn, #d29922) 18%, transparent); color: var(--warn, #d29922); }
+.pp-plan { margin: 14px 0 4px; border-radius: 10px; padding: 10px 14px; font-size: .9em; border: 1px solid var(--line, rgba(127,127,127,.3)); }
+.pp-plan ol { margin: 6px 0 0 1.3em; padding: 0; }
+.pp-plan li { margin: 2px 0; }
+.pp-plan.pp-warn { border-color: color-mix(in srgb, var(--warn, #d29922) 45%, transparent); background: color-mix(in srgb, var(--warn, #d29922) 8%, transparent); }
+.pp-plan.pp-danger { border-color: color-mix(in srgb, var(--err, #e5534b) 55%, transparent); background: color-mix(in srgb, var(--err, #e5534b) 10%, transparent); }
+.pp-plan.pp-ok { border-color: color-mix(in srgb, var(--ok, #3fb950) 40%, transparent); }
+.pp-red { color: var(--err, #e5534b); font-weight: 600; }
+.pp-root #log-view, .pp-root textarea.log-view { background: var(--s1, rgba(127,127,127,.08)); color: inherit; border-color: var(--line, rgba(127,127,127,.3)); }

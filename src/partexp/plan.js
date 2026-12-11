@@ -112,6 +112,7 @@ ppInit:function(){
 	var sec=form.closest('.cbi-section');
 	sec.parentNode.insertBefore(E('div',{'class':'cbi-section pp-section'},[E('h3',{},_('Disks')),holder]),sec);
 	form.appendChild(this.ppBox);
+	this.ppTabs();
 	['change','input'].forEach(function(ev){form.addEventListener(ev,function(){self.ppRenderPlan();});});
 	L.resolveDefault(callPartExpGetDevices(),{}).then(function(r){
 		var names=((r&&r.devices)||[]).map(function(d){return d.name;}).filter(function(n){return !/^(zram|loop|ram)/.test(n);});
@@ -122,6 +123,32 @@ ppInit:function(){
 		self.ppRenderPlan();
 		window.setTimeout(function(){self.ppRenderPlan();},800);
 	});
+},
+// two tabs: the tool (disks, form, progress) and the operation log; a running operation marks the log tab
+ppTabs:function(){
+	var self=this,main=document.getElementById('state-container'),log=document.getElementById('log-section');
+	if(!main||!log)return;
+	var logPane=E('div',{'class':'cbi-section pp-logpane'});
+	main.parentNode.insertBefore(logPane,main.nextSibling);
+	logPane.appendChild(log);
+	log.removeAttribute('style');
+	var lv=log.querySelector('textarea');if(lv)lv.placeholder=_('No operation has run yet.');
+	var tabs=[[_('Expand'),main],[_('Operation Log'),logPane]],items=[];
+	var show=function(n){
+		tabs.forEach(function(tb,i){tb[1].style.display=(i==n)?'':'none';items[i].className=(i==n)?'cbi-tab':'cbi-tab-disabled';});
+		if(n==1&&self.dom&&self.dom.logView)self.dom.logView.scrollTop=self.dom.logView.scrollHeight;
+	};
+	tabs.forEach(function(tb,i){items.push(E('li',{},E('a',{'href':'#','click':function(ev){ev.preventDefault();show(i);}},tb[0])));});
+	this.ppLogTab=items[1].firstChild;
+	main.parentNode.insertBefore(E('ul',{'class':'cbi-tabmenu pp-tabs'},items),main);
+	show(0);
+	var orig=this.switchState;
+	this.switchState=function(to){
+		orig.call(self,to);
+		self.ppLogTab.classList.toggle('pp-running',to=='executing');
+		if(to=='executing'&&self.isNewOperation)show(1);
+	};
+	if(main.classList.contains('state-ctl-executing'))this.ppLogTab.classList.add('pp-running');
 },
 executeOperation:function(){
 	var self=this,pl=this.ppCurrent;

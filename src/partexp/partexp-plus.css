@@ -14,3 +14,10 @@
 .pp-plan.pp-ok { border-color: color-mix(in srgb, var(--ok, #3fb950) 40%, transparent); }
 .pp-red { color: var(--err, #e5534b); font-weight: 600; }
 .pp-root #log-view, .pp-root textarea.log-view { background: var(--s1, rgba(127,127,127,.08)); color: inherit; border-color: var(--line, rgba(127,127,127,.3)); }
+.pp-tabs { margin-bottom: 12px; }
+.pp-tabs a.pp-running::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--warn, #d29922); vertical-align: middle; }
+.pp-logpane { padding: 12px 16px; }
+.pp-logpane #log-section .cbi-value { display: block; }
+.pp-logpane #log-section .cbi-value-title { display: none; }
+.pp-logpane #log-section .cbi-value-field { width: 100%; max-width: none; margin: 0; }
+.pp-logpane #log-view { width: 100%; max-width: none; height: 60vh; min-height: 300px; box-sizing: border-box; }

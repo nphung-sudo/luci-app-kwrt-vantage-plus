@@ -604,5 +604,97 @@
 				"luci-mod-system-cron"
 			]
 		}
+	},
+	"admin/system/wizard": {
+		"title": "",
+		"action": {
+			"type": "alias",
+			"path": "admin/quick/wizard"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-wizard"
+			],
+			"uci": {
+				"wizard": true
+			}
+		}
+	},
+	"admin/quick": {
+		"title": "Quick Setup",
+		"order": 5,
+		"action": {
+			"type": "firstchild",
+			"recurse": true
+		}
+	},
+	"admin/quick/overview": {
+		"title": "Overview",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "quick/overview"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-quicksetup"
+			]
+		}
+	},
+	"admin/quick/wizard": {
+		"title": "Setup Wizard",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "system/wizard-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-wizard"
+			],
+			"uci": {
+				"wizard": true
+			}
+		}
+	},
+	"admin/quick/wizard/classic": {
+		"action": {
+			"type": "view",
+			"path": "wizard/initsetup"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-wizard"
+			],
+			"uci": {
+				"wizard": true
+			}
+		}
+	},
+	"admin/quick/wifi": {
+		"title": "Wi-Fi",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "quick/wifi"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-quicksetup"
+			]
+		}
+	},
+	"admin/quick/internet": {
+		"title": "Internet",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "quick/internet"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-quicksetup"
+			]
+		}
 	}
 }

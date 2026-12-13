@@ -1,0 +1,11 @@
+{
+	"luci-app-cronplus": {
+		"description": "System → Scheduled Tasks: router clock for the next-run column",
+		"read": {
+			"ubus": {
+				"system": [ "info" ]
+			},
+			"uci": [ "system" ]
+		}
+	}
+}

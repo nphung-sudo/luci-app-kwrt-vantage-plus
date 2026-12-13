@@ -26,6 +26,7 @@ Các trang LuCI viết lại cho Kwrt, dùng với theme Vantage. Đây không p
 | System → LED Configuration | Thẻ từng đèn thật và trạng thái hiện tại, cảnh báo rule trỏ tới LED/thiết bị không tồn tại. Ô "Faster blink under high load": dịch vụ `led-load` chuyển đèn sang heartbeat khi load1 ≥ ½ số nhân, về lại trigger gốc khi < ¼ | — |
 | System → Mount Points | Khung "In use now": mount nào là gì, dung lượng, swap đang chạy và ai bật nó; báo mục mount trỏ tới ổ không cắm; hỏi lại trước Generate Config và Unmount | — |
 | System → Partition Expansion | Bảng ổ đĩa và khung xem trước “Execute sẽ làm gì” (phân vùng nào bị format, fstab bị ghi đè); phải gõ tên phân vùng trước khi format phân vùng đang có dữ liệu | luci-app-partexp |
+| System → Scheduled Tasks | Bảng tác vụ: lịch bằng chữ dễ đọc, lần chạy tới, bật/tắt từng dòng, form thêm/sửa (mỗi vài phút, hằng ngày, theo thứ…); báo dòng do System Control quản lý và dòng sai cú pháp; tab "Edit as text" giữ trình sửa gốc | — |
 | System → System Control → Reboot | Reboot / Force reboot / Power off, trạng thái, lịch sử | luci-app-syscontrol |
 | System → System Control → Reboot Schedule | Reboot theo lịch + 5GHz watchdog (ath11k) | luci-app-syscontrol |
 | Mọi menu con | Sắp xếp A→Z (`luci-menu-sort`) | — |

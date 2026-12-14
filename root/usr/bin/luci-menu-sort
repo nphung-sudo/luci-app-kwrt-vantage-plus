@@ -62,7 +62,8 @@ function lua_value(v) {
 
 let total = 0;
 for (let top, node in admin)
-	total += sort_children('admin/' + top, node);
+	if (top != 'quick')   // Quick Setup keeps its own task order (Overview, Setup Wizard, Wi-Fi, Internet)
+		total += sort_children('admin/' + top, node);
 
 let sc = admin?.system?.children?.syscontrol;
 if (sc)

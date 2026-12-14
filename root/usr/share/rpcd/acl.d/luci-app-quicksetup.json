@@ -1,0 +1,50 @@
+{
+	"luci-app-quicksetup": {
+		"description": "Quick Setup: overview, Wi-Fi and Internet pages",
+		"read": {
+			"ubus": {
+				"network.interface": [
+					"dump"
+				],
+				"luci-rpc": [
+					"getNetworkDevices",
+					"getWirelessDevices",
+					"getDHCPLeases"
+				],
+				"iwinfo": [
+					"assoclist",
+					"info"
+				],
+				"system": [
+					"info",
+					"board"
+				],
+				"luci": [
+					"getCPUUsage",
+					"getTempInfo",
+					"getOnlineUsers"
+				]
+			},
+			"uci": [
+				"network",
+				"wireless"
+			]
+		},
+		"write": {
+			"uci": [
+				"network",
+				"wireless"
+			],
+			"file": {
+				"/sbin/ifup": [
+					"exec"
+				]
+			},
+			"ubus": {
+				"file": [
+					"exec"
+				]
+			}
+		}
+	}
+}

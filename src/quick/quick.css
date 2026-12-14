@@ -1,0 +1,32 @@
+.qs-intro { margin: .2em 0 1em; color: var(--text-2, inherit); font-size: .9em; }
+.qs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+.qs-card { border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 12px; padding: 14px 16px; background: var(--s1, transparent); }
+.qs-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.qs-title { font-weight: 600; }
+.qs-link { font-size: .85em; }
+.qs-sub { color: var(--text-3, #888); font-size: .82em; }
+.qs-k { color: var(--text-2, #999); }
+.qs-kv { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: .9em; border-top: 1px solid var(--line, rgba(127,127,127,.12)); }
+.qs-kv .qs-v { text-align: right; overflow-wrap: anywhere; }
+.qs-state { display: flex; align-items: center; gap: 8px; font-size: 1.25em; font-weight: 600; }
+.qs-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--err, #e5534b); }
+.qs-state.ok .qs-dot { background: var(--ok, #3fb950); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok, #3fb950) 20%, transparent); }
+.qs-state.bad { color: var(--err, #e5534b); }
+.qs-rates { display: flex; gap: 32px; margin: 12px 0; }
+.qs-rates > div { display: flex; flex-direction: column; }
+.qs-rates b { font-size: 1.4em; font-variant-numeric: tabular-nums; }
+.qs-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); column-gap: 28px; }
+.qs-big { font-size: 2em; font-weight: 600; margin-bottom: 6px; }
+.qs-ap { padding: 6px 0; border-top: 1px solid var(--line, rgba(127,127,127,.12)); }
+.qs-ap:first-child { border-top: 0; }
+.qs-off { opacity: .55; }
+.qs-section { padding: 12px 16px; }
+.qs-bad { color: var(--err, #e5534b); }
+.qs-warn { color: var(--warn, #d29922); }
+.qs-note { margin: 10px 0; padding: 8px 12px; border-radius: 8px; font-size: .9em; border: 1px solid color-mix(in srgb, var(--warn, #d29922) 45%, transparent); background: color-mix(in srgb, var(--warn, #d29922) 8%, transparent); }
+.qs-qr { display: inline-block; background: #fff; padding: 10px; border-radius: 8px; }
+.qs-qr svg { display: block; width: 180px; height: 180px; }
+.qs-pw { display: flex; gap: 6px; }
+.qs-pw input { flex: 1; min-width: 0; }
+.qs-actions { margin-top: 10px; display: flex; justify-content: flex-end; }
+.qs-card .cbi-value { padding-left: 0; padding-right: 0; }

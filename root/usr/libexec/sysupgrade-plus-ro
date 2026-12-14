@@ -1,0 +1,3 @@
+#!/bin/sh
+# read-only entry for LuCI users without write access: info / check / status only
+SUP_RO=1 exec /usr/libexec/sysupgrade-plus "$@"

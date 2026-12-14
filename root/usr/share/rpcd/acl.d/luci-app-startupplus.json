@@ -1,0 +1,10 @@
+{
+	"luci-app-startupplus": {
+		"description": "Startup page: read procd service state",
+		"read": {
+			"ubus": {
+				"service": [ "list" ]
+			}
+		}
+	}
+}

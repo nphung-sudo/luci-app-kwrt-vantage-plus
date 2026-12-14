@@ -29,6 +29,11 @@ define Package/$(PKG_NAME)/prerm
 sed -i '/# autoreboot/d' /etc/crontabs/root 2>/dev/null
 /etc/init.d/cron restart 2>/dev/null
 rm -f /usr/lib/lua/luci/controller/zz/menusort.lua
+S=/usr/share/kwrt-vantage-plus
+[ -f $$S/menu-vantage.stock.js ] && cp $$S/menu-vantage.stock.js /www/luci-static/resources/menu-vantage.js
+[ -f $$S/overview.stock.js ] && cp $$S/overview.stock.js /www/luci-static/resources/view/vantage/overview.js
+[ -f $$S/insight.stock.js ] && cp $$S/insight.stock.js /www/luci-static/resources/vantage/insight.js
+[ -f $$S/layout.stock.js ] && cp $$S/layout.stock.js /www/luci-static/resources/vantage/layout.js
 rm -f /tmp/luci-indexcache*
 exit 0
 endef

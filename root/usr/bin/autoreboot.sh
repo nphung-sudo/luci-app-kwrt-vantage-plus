@@ -12,6 +12,9 @@ WDTAG='# autoreboot-wd'
 WDSTATE=/tmp/autoreboot.wd        # "last_tx count" — cleared on reboot
 WDHOLD=/tmp/autoreboot.wd_hold    # if present: watchdog paused until next reboot
 WDHIST=/etc/autoreboot.wd_reboots # epochs of watchdog reboots (persistent)
+WDSTA=/tmp/autoreboot.wd_sta      # last station list seen while the radio was transmitting (RAM)
+WDCAP=/root/wd-capture            # diagnostics saved just before a watchdog reboot (persistent)
+WDCAP_KEEP=10
 
 log_msg() {
 	echo "$(date '+%Y-%m-%d %H:%M:%S'): $1" >> "$LOG"
@@ -83,6 +86,32 @@ tx_time() {
 		inuse && /channel transmit time/ { print $4; exit }'
 }
 
+# Save the state of the stuck radio before rebooting: who was connected, firmware
+# counters and the RAM-only logs, which the reboot would otherwise lose.
+capture() {
+	local iface=$1 f
+	mkdir -p "$WDCAP" || return
+	f="$WDCAP/$(date '+%Y%m%d-%H%M%S').txt"
+	{
+		echo "=== $(date '+%Y-%m-%d %H:%M:%S %Z')  uptime $(uptime_s)s  iface $iface"
+		echo; echo "=== last station list while transmitting (taken $(date -r "$WDSTA" '+%H:%M:%S' 2>/dev/null))"
+		cat "$WDSTA" 2>/dev/null
+		echo; echo "=== station dump now"; iw dev "$iface" station dump 2>&1
+		echo; echo "=== dhcp leases"; cat /tmp/dhcp.leases 2>&1
+		echo; echo "=== iw info"; iw dev "$iface" info 2>&1
+		echo; echo "=== survey"; iw dev "$iface" survey dump 2>&1
+		for s in /sys/kernel/debug/ath11k/*/mac0/fw_stats/*; do
+			echo; echo "=== $s"; cat "$s" 2>&1
+		done
+		echo; echo "=== thermal"; for z in /sys/class/thermal/thermal_zone*; do echo "$(cat $z/type 2>/dev/null) $(cat $z/temp 2>/dev/null)"; done
+		echo; echo "=== free"; free
+		echo; echo "=== dmesg (last 300)"; dmesg | tail -n 300
+		echo; echo "=== logread (last 1500)"; logread | tail -n 1500
+	} > "$f" 2>&1
+	ls -1t "$WDCAP"/*.txt 2>/dev/null | tail -n +$((WDCAP_KEEP + 1)) | xargs -r rm -f
+	sync
+}
+
 watchdog() {
 	load_cfg
 	[ "$wd_enabled" = "1" ] || exit 0
@@ -97,6 +126,7 @@ watchdog() {
 	[ -f "$WDSTATE" ] && read last count < "$WDSTATE"
 	if [ "$tx" = "$last" ]; then count=$((count + 1)); else count=0; fi
 	echo "$tx $count" > "$WDSTATE"
+	[ "$count" -eq 0 ] && iw dev "$wd_iface" station dump > "$WDSTA" 2>/dev/null
 
 	local need=$(( (wd_minutes + 4) / 5 ))
 	[ "$need" -lt 2 ] && need=2
@@ -108,13 +138,17 @@ watchdog() {
 		for t in $(cat "$WDHIST"); do [ $((now - t)) -lt 86400 ] && recent=$((recent + 1)); done
 	fi
 	if [ "$recent" -ge "$wd_max_per_day" ]; then
-		[ "$count" -eq "$need" ] && log_msg "Watchdog: $wd_iface stuck but already rebooted $recent times in 24h — not rebooting again"
+		if [ "$count" -eq "$need" ]; then
+			log_msg "Watchdog: $wd_iface stuck but already rebooted $recent times in 24h — not rebooting again"
+			capture "$wd_iface"
+		fi
 		exit 0
 	fi
 	echo "$now" >> "$WDHIST"
 	tail -n 20 "$WDHIST" > "$WDHIST.tmp" && mv "$WDHIST.tmp" "$WDHIST"
 
 	local perr=$(dmesg | grep -c 'invalid pdev_id')
+	capture "$wd_iface"
 	do_reboot "Watchdog reboot: $wd_iface transmitted nothing for ~$((count * 5)) min (tx time stuck at ${tx} ms, ath11k pdev_id errors: $perr, uptime $((up / 86400))d $((up % 86400 / 3600))h)"
 }
 

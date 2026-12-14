@@ -1,0 +1,136 @@
+#!/bin/sh
+# /usr/libexec/sysupgrade-plus — backend for LuCI System → System upgrade (sysupgrade-plus.js)
+# Replaces the flash path of luci-app-gpsysupgrade:
+#   - TLS is verified (the stock page uses curl -k)
+#   - the image is downloaded in the background with progress, then checked with sysupgrade -T
+#   - flashing needs an explicit call naming the version that was downloaded and verified
+# Subcommands print one JSON object:
+#   info | check | status | download <mm.dd.yyyy> | discard | flash <mm.dd.yyyy> <keep 0|1> <pkgs 0|1>
+# Called through sysupgrade-plus-ro (sets SUP_RO=1; granted to read-only LuCI users) only info/check/status run.
+
+. /usr/share/libubox/jshn.sh
+
+BASE=https://dl.openwrt.ai/firmware
+D=/tmp/sysupgrade-plus
+FW=$D/firmware.bin
+mkdir -p $D
+
+[ -n "$SUP_RO" ] && case "$1" in info|check|status) ;; *) echo '{ "ok": false, "error": "read-only" }'; exit 0 ;; esac
+
+board() {
+	. /etc/openwrt_release
+	TARGET=$(echo "$DISTRIB_TARGET" | tr / -)
+	BOARD=$(ubus call system board | jsonfilter -e '@.board_name' | tr , _)
+	DIR=$BASE/$TARGET/$BOARD
+}
+
+valid() { echo "$1" | grep -qE '^[0-9]{2}\.[0-9]{2}\.[0-9]{4}$'; }
+image() { echo "kwrt-$1-$TARGET-$BOARD-squashfs-sysupgrade.bin"; }
+kb() { awk -v k="$1" '$1 == k":" { print $2 }' /proc/meminfo; }
+fail() { json_init; json_add_boolean ok 0; json_add_string error "$1"; json_dump; exit 0; }
+
+case "$1" in
+info)
+	board
+	json_init
+	json_add_string current "$DISTRIB_REVISION"
+	json_add_string release "$DISTRIB_RELEASE"
+	json_add_string distribution "$DISTRIB_ID"
+	json_add_string target "$DISTRIB_TARGET"
+	json_add_string board "$BOARD"
+	json_add_string dir "$DIR/"
+	json_add_int mem_kb $(( $(kb MemAvailable) + $(kb SwapFree) ))
+	json_add_int tmp_kb "$(df -k /tmp | awk 'NR==2 { print $4 }')"
+	json_dump
+	;;
+check)
+	board
+	ver=$(curl -sfL --connect-timeout 5 --max-time 20 "$DIR/version.txt" | tr -d '\r' | head -n1)
+	valid "$ver" || fail "Could not read $DIR/version.txt (no internet, or this model is not on the server)."
+	curl -sfL --connect-timeout 5 --max-time 20 "$DIR/" | tr -d '\r' | sed 's/<[^>]*>/ /g' | grep -- '-squashfs-sysupgrade\.bin ' > $D/list
+	json_init
+	json_add_boolean ok 1
+	json_add_string latest "$ver"
+	json_add_string logs "$(curl -sfL --connect-timeout 5 --max-time 20 $BASE/updatelogs.txt | head -c 20000)"
+	json_add_array versions
+	while read -r name size unit date time; do
+		v=$(echo "$name" | sed -n 's/^kwrt-\([0-9.]*\)-.*/\1/p')
+		valid "$v" || continue
+		json_add_object
+		json_add_string version "$v"
+		json_add_string size "$size $unit"
+		json_add_string date "$date $time"
+		json_close_object
+	done < $D/list
+	rm -f $D/list
+	json_close_array
+	json_dump
+	;;
+status)
+	json_init
+	st=$(cat $D/state 2>/dev/null || echo idle)
+	pid=$(cat $D/pid 2>/dev/null)
+	if [ "$st" = downloading ] && ! kill -0 "$pid" 2>/dev/null; then st=failed; fi
+	json_add_string state "$st"
+	json_add_string version "$(cat $D/version 2>/dev/null)"
+	json_add_int total "$(cat $D/total 2>/dev/null || echo 0)"
+	json_add_int bytes "$(ls -l $FW.part $FW 2>/dev/null | awk '{ s += $5 } END { print s + 0 }')"
+	json_add_string error "$(cat $D/error 2>/dev/null)"
+	json_add_string sha256 "$(cat $D/sha256 2>/dev/null)"
+	json_add_string test "$(cat $D/test 2>/dev/null)"
+	json_dump
+	;;
+download)
+	board
+	valid "$2" || fail "Bad version."
+	[ "$(cat $D/state 2>/dev/null)" = downloading ] && kill -0 "$(cat $D/pid 2>/dev/null)" 2>/dev/null && fail "A download is already running."
+	rm -f $D/*
+	url="$DIR/$(image "$2")"
+	total=$(curl -sIL --connect-timeout 5 --max-time 20 "$url" | tr -d '\r' | awk 'tolower($1) == "content-length:" { n = $2 } END { print n + 0 }')
+	[ "$total" -gt 1000000 ] || fail "The image for $2 is not on the server."
+	need=$(( total / 1024 + 32768 ))
+	[ "$(df -k /tmp | awk 'NR==2 { print $4 }')" -gt "$need" ] || fail "Not enough free space in /tmp for a $((total / 1048576)) MiB image."
+	[ $(( $(kb MemAvailable) + $(kb SwapFree) )) -gt "$need" ] || fail "Not enough free memory for a $((total / 1048576)) MiB image."
+	echo "$2" > $D/version
+	echo "$total" > $D/total
+	echo downloading > $D/state
+	(
+		if curl -sfL --connect-timeout 10 --max-time 1800 -o $FW.part "$url" 2>$D/error; then
+			mv $FW.part $FW
+			echo verifying > $D/state
+			sha256sum $FW | cut -d' ' -f1 > $D/sha256
+			if sysupgrade -T $FW > $D/test 2>&1; then echo ready > $D/state; : > $D/error
+			else echo "sysupgrade -T rejected the image." > $D/error; echo failed > $D/state; fi
+		else
+			[ -s $D/error ] || echo "Download failed." > $D/error
+			rm -f $FW.part; echo failed > $D/state
+		fi
+	) </dev/null >/dev/null 2>&1 &
+	echo $! > $D/pid
+	logger -t sysupgrade-plus "download $2 ($total bytes) from $url"
+	json_init; json_add_boolean ok 1; json_dump
+	;;
+discard)
+	pid=$(cat $D/pid 2>/dev/null)
+	[ -n "$pid" ] && kill "$pid" 2>/dev/null
+	for p in $(pgrep -f "$FW.part"); do kill "$p"; done; sleep 1
+	rm -rf $D
+	json_init; json_add_boolean ok 1; json_dump
+	;;
+flash)
+	valid "$2" || fail "Bad version."
+	[ "$(cat $D/state 2>/dev/null)" = ready ] || fail "No verified image. Download it first."
+	[ "$(cat $D/version 2>/dev/null)" = "$2" ] || fail "The downloaded image is not version $2."
+	[ -f $FW ] || fail "The image file is gone (router rebooted?). Download it again."
+	opts=""
+	[ "$3" = 1 ] || opts="-n"
+	[ "$4" = 1 ] && opts="$opts -k"
+	echo flashing > $D/state
+	logger -t sysupgrade-plus "flash $2 opts='$opts' sha256=$(cat $D/sha256)"
+	( sleep 3; /sbin/sysupgrade $opts $FW ) </dev/null >/dev/null 2>&1 &
+	json_init; json_add_boolean ok 1; json_dump
+	;;
+*)
+	fail "usage: info | check | status | download <ver> | discard | flash <ver> <keep> <pkgs>"
+	;;
+esac

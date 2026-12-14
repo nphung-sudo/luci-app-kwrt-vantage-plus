@@ -1,4 +1,12 @@
 {
+	"admin/network": {
+		"title": "Network",
+		"order": 15,
+		"action": {
+			"type": "firstchild",
+			"recurse": true
+		}
+	},
 	"admin/system/syscontrol": {
 		"title": "System Control",
 		"depends": {
@@ -605,6 +613,30 @@
 			]
 		}
 	},
+	"admin/system/startup": {
+		"title": "Startup",
+		"order": 45,
+		"action": {
+			"type": "view",
+			"path": "system/startup-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-init"
+			]
+		}
+	},
+	"admin/system/startup/classic": {
+		"action": {
+			"type": "view",
+			"path": "system/startup"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-system-init"
+			]
+		}
+	},
 	"admin/system/wizard": {
 		"title": "",
 		"action": {
@@ -694,6 +726,18 @@
 		"depends": {
 			"acl": [
 				"luci-app-quicksetup"
+			]
+		}
+	},
+	"admin/status/dashboard": {
+		"title": "",
+		"action": {
+			"type": "alias",
+			"path": "admin/index"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-vantage"
 			]
 		}
 	}

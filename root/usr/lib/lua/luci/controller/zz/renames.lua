@@ -20,6 +20,25 @@ function index()
 		end
 	end
 
+	-- Home (admin/index, from luci-app-wizard) only redirected to Status → Dashboard: show the dashboard here
+	-- so the sidebar highlights Home; /admin opens Home too. Status → Dashboard stays as a hidden alias (menu.d).
+	if nixio.fs.access("/www/luci-static/resources/view/vantage/overview.js") and nixio.fs.access("/usr/lib/lua/luci/controller/wizard.lua") then
+		local h = node("admin", "index")
+		h.target = view("vantage/overview")
+		h.acl_depends = { "luci-app-vantage" }
+		node("admin").target = alias("admin", "index")
+	end
+	-- luci-app-gpsysupgrade: safer page (shows the real build, checks the image with sysupgrade -T, asks before flashing)
+	if nixio.fs.access("/usr/lib/lua/luci/controller/gpsysupgrade.lua") and nixio.fs.access("/www/luci-static/resources/view/system/sysupgrade-plus.js") then
+		local u = node("admin", "system", "gpsysupgrade")
+		u.title = "System Upgrade"
+		u.action = view("system/sysupgrade-plus")
+		u.acl_depends = { "luci-app-sysupgradeplus" }
+		-- the original page, reachable by URL only
+		local c = node("admin", "system", "gpsysupgrade", "classic")
+		c.action = template("gpsysupgrade/system_version")
+		c.leaf = true
+	end
 	-- luci-app-diskman: read-only "Storage" overview as landing page; Disk Man stays at .../diskman/disks
 	if nixio.fs.access("/usr/lib/lua/luci/controller/diskman.lua") and nixio.fs.access("/www/luci-static/resources/view/system/storage.js") then
 		local d = node("admin", "system", "diskman")

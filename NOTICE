@@ -15,9 +15,13 @@ license of their origin:
   htdocs/.../view/system/sysctl-plus.js     luci-app-sysctl sysctl.js 1.7.1 (license: see upstream package)
   htdocs/.../view/system/partexp-plus.js   luci-app-partexp partexp.js 2.0.5 (sirpdboy, license: see upstream package)
   htdocs/.../view/system/wizard-plus.js    luci-app-wizard initsetup.js (Kwrt, license: see upstream package)
+  root/usr/share/kwrt-vantage-plus/menu-vantage.js  luci-theme-vantage 1.0.4-r17 menu-vantage.js (license: see upstream package)
+  root/usr/share/kwrt-vantage-plus/overview.js, insight.js, layout.js  luci-app-vantage 1.0.3-r9 view/vantage/overview.js, vantage/insight.js, vantage/layout.js (license: see upstream package)
   src/files/browser.orig.js, src/sysctl/sysctl.orig.js, src/leds/leds.orig.js,
-  src/mounts/mounts.orig.js, src/partexp/partexp.orig.js, src/wizard/initsetup.orig.js
+  src/mounts/mounts.orig.js, src/partexp/partexp.orig.js, src/wizard/initsetup.orig.js,
+  src/menugroups/menu-vantage.orig.js, src/dashboard/overview.orig.js, src/dashboard/insight.orig.js,
+  src/dashboard/layout.orig.js
                                             unmodified upstream copies, kept as patch input
 
-The upstream license of luci-app-footstrap-files, luci-app-sysctl, luci-app-partexp and luci-app-wizard was not
+The upstream license of luci-app-footstrap-files, luci-app-sysctl, luci-app-partexp, luci-app-wizard, luci-theme-vantage and luci-app-vantage was not
 stated in the installed packages. Check upstream before redistributing them.

@@ -10,6 +10,10 @@ Các script dưới đây vá chính xác từng chuỗi trong view gốc. Nếu
 | Mount Points | `node src/mounts/build.js` | `src/mounts/mounts.orig.js` = `/www/luci-static/resources/view/system/mounts.js` |
 | Partition Expansion | `node src/partexp/build.js` | `src/partexp/partexp.orig.js` = `/www/luci-static/resources/view/partexp.js` (luci-app-partexp 2.0.5) |
 | Scheduled Tasks | `node src/crontab/build.js` | không vá: view viết mới (`src/crontab/view.js` + `crontab-plus.css`) |
+| Startup | `node src/startup/build.js` | không vá: view viết mới (`src/startup/view.js` + `startup-plus.css`) |
+| System upgrade | `node src/sysupgrade/build.js` | không vá: view viết mới (`src/sysupgrade/view.js` + `sysupgrade-plus.css`); backend `root/usr/libexec/sysupgrade-plus` |
+| Nhóm menu System (theme Vantage) | `node src/menugroups/build.js` | `src/menugroups/menu-vantage.orig.js` = `/www/luci-static/resources/menu-vantage.js` (luci-theme-vantage 1.0.4-r17); kết quả ở `root/usr/share/kwrt-vantage-plus/`, cập nhật cả `menu-vantage.orig.sha256` |
+| Home / Dashboard (luci-app-vantage) | `node src/dashboard/build.js` | `src/dashboard/overview.orig.js` = `/www/luci-static/resources/view/vantage/overview.js`, `insight.orig.js` = `/www/luci-static/resources/vantage/insight.js`, `layout.orig.js` = `/www/luci-static/resources/vantage/layout.js` (luci-app-vantage 1.0.3-r9); kết quả ở `root/usr/share/kwrt-vantage-plus/`, cập nhật cả `*.orig.sha256` |
 | Setup Wizard | `node src/wizard/build.js` | `src/wizard/initsetup.orig.js` = `/www/luci-static/resources/view/wizard/initsetup.js` (luci-app-wizard) |
 | Quick Setup (Overview, Wi-Fi, Internet) | `node src/quick/build.js` | không vá: view viết mới (`src/quick/*.js` + `quick.css`) |
 | Settings | `node src/system/build.js system.orig.js htdocs/luci-static/resources/view/system/system-plus.js` | `system.orig.js` = `/www/luci-static/resources/view/system/system.js` (tên file phải chứa `system.orig`) |

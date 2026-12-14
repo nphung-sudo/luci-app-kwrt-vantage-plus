@@ -5,6 +5,15 @@
 # led-load idles unless an LED rule has load_heartbeat 1
 /etc/init.d/led-load enable
 /etc/init.d/led-load restart 2>/dev/null
+# Patched theme/app files (sidebar groups, Home dashboard): each one replaces the installed file only when that
+# file is the exact version the patch was built from (sha256); the original is kept for prerm. Newer versions stay untouched.
+S=/usr/share/kwrt-vantage-plus
+for m in menu-vantage:/www/luci-static/resources/menu-vantage.js overview:/www/luci-static/resources/view/vantage/overview.js insight:/www/luci-static/resources/vantage/insight.js layout:/www/luci-static/resources/vantage/layout.js; do
+	n=${m%%:*}; T=${m#*:}
+	if [ -f "$T" ] && [ "$(sha256sum "$T" | cut -d" " -f1)" = "$(cat $S/$n.orig.sha256)" ]; then
+		cp "$T" $S/$n.stock.js && cp $S/$n.js "$T"
+	fi
+done
 /etc/init.d/rpcd reload 2>/dev/null
 rm -f /tmp/luci-indexcache* 2>/dev/null
 rm -rf /tmp/luci-modulecache 2>/dev/null

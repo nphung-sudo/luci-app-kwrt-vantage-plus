@@ -1,0 +1,32 @@
+{
+	"luci-app-sysupgradeplus": {
+		"description": "System upgrade page (sysupgrade-plus)",
+		"read": {
+			"ubus": {
+				"system": [
+					"board"
+				],
+				"file": [
+					"exec"
+				]
+			},
+			"file": {
+				"/usr/libexec/sysupgrade-plus-ro": [
+					"exec"
+				]
+			}
+		},
+		"write": {
+			"file": {
+				"/usr/libexec/sysupgrade-plus": [
+					"exec"
+				]
+			},
+			"ubus": {
+				"file": [
+					"exec"
+				]
+			}
+		}
+	}
+}

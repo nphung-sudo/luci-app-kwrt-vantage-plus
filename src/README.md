@@ -10,6 +10,8 @@ Các script dưới đây vá chính xác từng chuỗi trong view gốc. Nếu
 | Mount Points | `node src/mounts/build.js` | `src/mounts/mounts.orig.js` = `/www/luci-static/resources/view/system/mounts.js` |
 | Partition Expansion | `node src/partexp/build.js` | `src/partexp/partexp.orig.js` = `/www/luci-static/resources/view/partexp.js` (luci-app-partexp 2.0.5) |
 | Scheduled Tasks | `node src/crontab/build.js` | không vá: view viết mới (`src/crontab/view.js` + `crontab-plus.css`) |
+| Network → Diagnostics | `node src/diagnostics/build.js` | không vá: view viết mới (`src/diagnostics/view.js` + `diagnostics-plus.css`) |
+| Network → DHCP | `node src/dhcp/build.js` | vá `src/dhcp/dhcp.orig.js` (`/www/luci-static/resources/view/network/dhcp.js`, luci-mod-network 27.285.42925~8247b3b) bằng `dhcp-plus-part.js` + `dhcp-plus.css` |
 | Startup | `node src/startup/build.js` | không vá: view viết mới (`src/startup/view.js` + `startup-plus.css`) |
 | System upgrade | `node src/sysupgrade/build.js` | không vá: view viết mới (`src/sysupgrade/view.js` + `sysupgrade-plus.css`); backend `root/usr/libexec/sysupgrade-plus` |
 | Nhóm menu System (theme Vantage) | `node src/menugroups/build.js` | `src/menugroups/menu-vantage.orig.js` = `/www/luci-static/resources/menu-vantage.js` (luci-theme-vantage 1.0.4-r17); kết quả ở `root/usr/share/kwrt-vantage-plus/`, cập nhật cả `menu-vantage.orig.sha256` |

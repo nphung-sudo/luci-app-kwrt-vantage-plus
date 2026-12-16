@@ -1,0 +1,12 @@
+{
+	"luci-app-dhcpplus": {
+		"description": "DHCP page (kwrt-vantage-plus): read the ARP table (/proc/net is a link to /proc/<pid>/net, rpcd checks the real path) to show which static leases are online; read wireless and firewall config for the Overview tab",
+		"read": {
+			"file": {
+				"/proc/net/arp": [ "read" ],
+				"/proc/*/net/arp": [ "read" ]
+			},
+			"uci": [ "wireless", "firewall" ]
+		}
+	}
+}

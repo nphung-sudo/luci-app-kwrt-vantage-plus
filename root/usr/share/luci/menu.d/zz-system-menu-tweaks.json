@@ -740,5 +740,50 @@
 				"luci-app-vantage"
 			]
 		}
+	},
+	"admin/network/dhcp": {
+		"action": {
+			"type": "view",
+			"path": "network/dhcp-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-dhcp"
+			]
+		}
+	},
+	"admin/network/dhcp/classic": {
+		"action": {
+			"type": "view",
+			"path": "network/dhcp"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-dhcp"
+			]
+		}
+	},
+	"admin/network/diagnostics": {
+		"action": {
+			"type": "view",
+			"path": "network/diagnostics-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-diagnostics",
+				"luci-app-diagplus"
+			]
+		}
+	},
+	"admin/network/diagnostics/classic": {
+		"action": {
+			"type": "view",
+			"path": "network/diagnostics"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-diagnostics"
+			]
+		}
 	}
 }

@@ -1,0 +1,12 @@
+{
+	"luci-app-diagplus": {
+		"description": "Diagnostics page (kwrt-vantage-plus): interface state for the internet check, LAN names for the target box",
+		"read": {
+			"ubus": {
+				"network.interface": [ "dump" ],
+				"luci-rpc": [ "getHostHints" ]
+			},
+			"uci": [ "dhcp", "luci" ]
+		}
+	}
+}

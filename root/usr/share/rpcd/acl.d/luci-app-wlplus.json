@@ -1,0 +1,13 @@
+{
+	"luci-app-wlplus": {
+		"description": "Wireless page (kwrt-vantage-plus): read-only channel survey, 5 GHz hang signs and watchdog state",
+		"read": {
+			"file": {
+				"/usr/libexec/wifi-plus-info": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ]
+			}
+		}
+	}
+}

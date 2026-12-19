@@ -1,0 +1,24 @@
+{
+	"luci-app-caplus": {
+		"description": "Channel Analysis (kwrt-vantage-plus): read the saved scan result; running a new scan needs write access",
+		"read": {
+			"file": {
+				"/usr/libexec/wifi-scan dev": [ "exec" ],
+				"/usr/libexec/wifi-scan last *": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ],
+				"iwinfo": [ "freqlist" ],
+				"luci-rpc": [ "getNetworkDevices", "getWirelessDevices" ]
+			}
+		},
+		"write": {
+			"file": {
+				"/usr/libexec/wifi-scan run *": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ]
+			}
+		}
+	}
+}

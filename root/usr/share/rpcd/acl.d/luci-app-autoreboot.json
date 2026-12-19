@@ -1,15 +1,29 @@
 {
 	"luci-app-autoreboot": {
-		"description": "Grant access to the scheduled reboot settings",
+		"description": "Grant access to the scheduled reboot and 5 GHz watchdog settings",
 		"read": {
 			"uci": [ "autoreboot" ],
 			"file": {
-				"/usr/bin/autoreboot.sh": [ "exec" ],
-				"/etc/autoreboot.log": [ "read" ]
+				"/usr/bin/autoreboot.sh status": [ "exec" ],
+				"/etc/autoreboot.log": [ "read" ],
+				"/etc/autoreboot.wd_reboots": [ "read" ],
+				"/root/wd-capture": [ "list" ],
+				"/root/wd-capture/*.txt": [ "read" ]
+			},
+			"ubus": {
+				"file": [ "exec", "read", "list" ]
 			}
 		},
 		"write": {
-			"uci": [ "autoreboot" ]
+			"uci": [ "autoreboot" ],
+			"file": {
+				"/usr/bin/autoreboot.sh hold": [ "exec" ],
+				"/usr/bin/autoreboot.sh resume": [ "exec" ],
+				"/usr/bin/autoreboot.sh force-reboot": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ]
+			}
 		}
 	}
 }

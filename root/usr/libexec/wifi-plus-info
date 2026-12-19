@@ -1,0 +1,44 @@
+#!/bin/sh
+# kwrt-vantage-plus: read-only facts for Network -> Wireless (wireless-plus.js).
+# JSON: driver (ath11k loaded), pdev_errors (dmesg "invalid pdev_id", the 5 GHz hang sign), per AP interface
+# survey of the channel in use (active/busy/tx/rx ms), and the autoreboot 5 GHz watchdog state if installed.
+. /usr/share/libubox/jshn.sh
+json_init
+json_add_boolean ath11k "$(lsmod 2>/dev/null | grep -q '^ath11k ' && echo 1 || echo 0)"
+json_add_int pdev_errors "$(dmesg 2>/dev/null | grep -c 'invalid pdev_id')"
+json_add_object survey
+for d in /sys/class/net/*; do
+	i=${d##*/}
+	[ -d "$d/phy80211" ] || continue
+	set -- $(iw dev "$i" survey dump 2>/dev/null | awk '
+		/^Survey data/ { u = 0 }
+		/\[in use\]/ { u = 1 }
+		u && /channel active time/ { a = $4 }
+		u && /channel busy time/ { b = $4 }
+		u && /channel transmit time/ { t = $4 }
+		u && /channel receive time/ { r = $4 }
+		END { print a+0, b+0, t+0, r+0 }')
+	json_add_object "$i"
+	json_add_int active "${1:-0}"; json_add_int busy "${2:-0}"; json_add_int tx "${3:-0}"; json_add_int rx "${4:-0}"
+	json_close_object
+done
+json_close_object
+if [ -x /usr/bin/autoreboot.sh ] && uci -q get autoreboot.watchdog >/dev/null; then
+	json_add_object watchdog
+	json_add_boolean enabled "$( [ "$(uci -q get autoreboot.watchdog.enabled)" = 1 ] && echo 1 || echo 0)"
+	json_add_string iface "$(uci -q get autoreboot.watchdog.iface)"
+	json_add_int minutes "$(uci -q get autoreboot.watchdog.minutes || echo 15)"
+	json_add_int max_per_day "$(uci -q get autoreboot.watchdog.max_per_day || echo 3)"
+	json_add_boolean hold "$( [ -f /tmp/autoreboot.wd_hold ] && echo 1 || echo 0)"
+	set -- $(cat /tmp/autoreboot.wd 2>/dev/null)
+	json_add_int stuck "${2:-0}"
+	now=$(date +%s); n=0; last=0
+	for e in $(cat /etc/autoreboot.wd_reboots 2>/dev/null); do
+		[ "$e" -gt "$last" ] 2>/dev/null && last=$e
+		[ $((now - e)) -lt 86400 ] 2>/dev/null && n=$((n + 1))
+	done
+	json_add_int reboots_24h "$n"
+	json_add_int last_reboot "$last"
+	json_close_object
+fi
+json_dump

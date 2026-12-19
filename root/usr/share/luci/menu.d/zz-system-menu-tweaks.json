@@ -59,11 +59,12 @@
 		"order": 10,
 		"action": {
 			"type": "view",
-			"path": "network/wireless"
+			"path": "network/wireless-plus"
 		},
 		"depends": {
 			"acl": [
-				"luci-mod-network-config"
+				"luci-mod-network-config",
+				"luci-app-wlplus"
 			],
 			"uci": {
 				"wireless": {
@@ -77,11 +78,11 @@
 		"order": 20,
 		"action": {
 			"type": "view",
-			"path": "status/channel_analysis"
+			"path": "status/channel_analysis-plus"
 		},
 		"depends": {
 			"acl": [
-				"luci-mod-status-channel_analysis"
+				"luci-app-caplus"
 			],
 			"uci": {
 				"wireless": {
@@ -940,6 +941,28 @@
 		"depends": {
 			"acl": [
 				"luci-mod-network-config"
+			]
+		}
+	},
+	"admin/network/wireless/overview/classic": {
+		"action": {
+			"type": "view",
+			"path": "network/wireless"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-config"
+			]
+		}
+	},
+	"admin/network/wireless/channel_analysis/classic": {
+		"action": {
+			"type": "view",
+			"path": "status/channel_analysis"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-status-channel_analysis"
 			]
 		}
 	}

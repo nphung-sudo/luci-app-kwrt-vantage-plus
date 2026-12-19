@@ -1,0 +1,42 @@
+#!/bin/sh
+# kwrt-vantage-plus: wireless scan helper for Network -> Wireless -> Channel Analysis (channel_analysis-plus.js).
+#   wifi-scan dev            `iw dev` (stderr: ath11k=1 when the ath11k driver is loaded)       [read ACL]
+#   wifi-scan last <ifname>  the saved result of the last scan, no radio access (stderr: time=)  [read ACL]
+#   wifi-scan run <ifname>   scan now, same order as the stock page: temporary station interface
+#                            tmpsta<N> on the radio, else `iw dev <ifname> scan`, else `scan ap-force`;
+#                            the result is saved in /tmp/wifi-scan.<ifname>                       [write ACL]
+# <ifname> must be an existing wireless interface; nothing else is accepted.
+C=/tmp/wifi-scan
+valid() { case "$1" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac; [ -d "/sys/class/net/$1/phy80211" ]; }
+case "$1" in
+dev)
+	iw dev
+	lsmod 2>/dev/null | grep -q '^ath11k ' && echo "ath11k=1" >&2
+	exit 0 ;;
+last)
+	valid "$2" || { echo "bad interface" >&2; exit 2; }
+	f="$C.$2"
+	[ -s "$f" ] || exit 0
+	echo "time=$(date -r "$f" +%s)" >&2
+	cat "$f" ;;
+run)
+	valid "$2" || { echo "bad interface" >&2; exit 2; }
+	mkdir "$C.lock" 2>/dev/null || { echo "a scan is already running" >&2; exit 3; }
+	trap 'rmdir "$C.lock"' EXIT
+	phy=$(basename "$(readlink -f "/sys/class/net/$2/phy80211")")
+	tmp="tmpsta${phy#phy}"
+	out=""
+	ip link set "$tmp" down 2>/dev/null; iw dev "$tmp" del 2>/dev/null
+	if iw phy "$phy" interface add "$tmp" type station 2>/dev/null && ip link set "$tmp" up 2>/dev/null; then
+		out=$(iw dev "$tmp" scan 2>/dev/null)
+	fi
+	ip link set "$tmp" down 2>/dev/null; iw dev "$tmp" del 2>/dev/null
+	echo "$out" | grep -q '^BSS ' || out=$(iw dev "$2" scan 2>/dev/null)
+	echo "$out" | grep -q '^BSS ' || out=$(iw dev "$2" scan ap-force 2>/dev/null)
+	logger -t wifi-scan "scan on $2 ($phy): $(echo "$out" | grep -c '^BSS ') networks"
+	printf '%s\n' "$out" > "$C.$2.new" && mv "$C.$2.new" "$C.$2"
+	echo "time=$(date +%s)" >&2
+	cat "$C.$2" ;;
+*)
+	echo "usage: wifi-scan dev | last <ifname> | run <ifname>" >&2; exit 1 ;;
+esac

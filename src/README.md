@@ -11,6 +11,10 @@ Các script dưới đây vá chính xác từng chuỗi trong view gốc. Nếu
 | Partition Expansion | `node src/partexp/build.js` | `src/partexp/partexp.orig.js` = `/www/luci-static/resources/view/partexp.js` (luci-app-partexp 2.0.5) |
 | Scheduled Tasks | `node src/crontab/build.js` | không vá: view viết mới (`src/crontab/view.js` + `crontab-plus.css`) |
 | Network → Diagnostics | `node src/diagnostics/build.js` | không vá: view viết mới (`src/diagnostics/view.js` + `diagnostics-plus.css`) |
+| Network → DNS | `node src/dns/build.js` | vá `src/dns/dns.orig.js` (`/www/luci-static/resources/view/network/dns.js`, luci-mod-network 27.285.42925~8247b3b) bằng `dns-plus-part.js` + `dns-plus.css` |
+| Network → Firewall | `node src/firewall/build.js` | vá `src/firewall/{zones,rules,forwards}.orig.js` (`/www/luci-static/resources/view/firewall/`, luci-app-firewall 27.285.42925~8247b3b) bằng `fw-plus-part.js` + `fw-plus.css` |
+| Network → Interfaces | `node src/interfaces/build.js` | vá `src/interfaces/interfaces.orig.js` (`/www/luci-static/resources/view/network/interfaces.js`, luci-mod-network 27.285) bằng `if-plus-part.js` + `if-plus.css` |
+| Network → Routing | `node src/routing/build.js` | vá `src/routing/routes.orig.js` (`/www/luci-static/resources/view/network/routes.js`, luci-mod-network 27.285) bằng `rt-plus-part.js` + `rt-plus.css` |
 | Network → DHCP | `node src/dhcp/build.js` | vá `src/dhcp/dhcp.orig.js` (`/www/luci-static/resources/view/network/dhcp.js`, luci-mod-network 27.285.42925~8247b3b) bằng `dhcp-plus-part.js` + `dhcp-plus.css` |
 | Startup | `node src/startup/build.js` | không vá: view viết mới (`src/startup/view.js` + `startup-plus.css`) |
 | System upgrade | `node src/sysupgrade/build.js` | không vá: view viết mới (`src/sysupgrade/view.js` + `sysupgrade-plus.css`); backend `root/usr/libexec/sysupgrade-plus` |

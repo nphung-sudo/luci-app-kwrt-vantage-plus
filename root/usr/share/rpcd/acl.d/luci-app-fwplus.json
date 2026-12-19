@@ -1,0 +1,17 @@
+{
+	"luci-app-fwplus": {
+		"description": "Firewall pages (kwrt-vantage-plus): read-only ARP table, interface status, host hints and static leases for the overview",
+		"read": {
+			"file": {
+				"/proc/net/arp": [ "read" ],
+				"/proc/*/net/arp": [ "read" ]
+			},
+			"ubus": {
+				"file": [ "read" ],
+				"network.interface": [ "dump" ],
+				"luci-rpc": [ "getHostHints" ]
+			},
+			"uci": [ "dhcp" ]
+		}
+	}
+}

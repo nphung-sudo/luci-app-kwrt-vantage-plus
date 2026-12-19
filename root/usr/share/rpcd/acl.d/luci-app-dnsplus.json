@@ -1,0 +1,41 @@
+{
+	"luci-app-dnsplus": {
+		"description": "DNS page (kwrt-vantage-plus): read-only DNS facts, recent queries and test lookups; switching the DNS server needs write access",
+		"read": {
+			"file": {
+				"/usr/libexec/dns-plus-info": [
+					"exec"
+				],
+				"/usr/libexec/dns-plus-log": [
+					"exec"
+				],
+				"/usr/bin/nslookup": [
+					"exec"
+				]
+			},
+			"ubus": {
+				"file": [
+					"exec"
+				],
+				"dnsmasq": [
+					"metrics"
+				]
+			}
+		},
+		"write": {
+			"file": {
+				"/usr/libexec/dns-plus-mode": [
+					"exec"
+				],
+				"/usr/libexec/agh-upgrade": [
+					"exec"
+				]
+			},
+			"ubus": {
+				"file": [
+					"exec"
+				]
+			}
+		}
+	}
+}

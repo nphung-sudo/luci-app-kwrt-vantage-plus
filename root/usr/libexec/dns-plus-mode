@@ -1,0 +1,174 @@
+#!/bin/sh
+# dns-plus-mode: choose which DNS server answers the devices on port 53 (kwrt-vantage-plus, LuCI DNS page).
+#   dns-plus-mode plan  <mode> [args]   print what apply would change, as JSON (changes nothing)
+#   dns-plus-mode apply <mode> [args]   back up, change, restart; undone by itself after 90 s unless confirmed
+#   dns-plus-mode confirm               keep the change
+#   dns-plus-mode rollback              undo the change now
+# modes:
+#   default [server...]   dnsmasq on port 53; upstreams = the servers given, or the WAN resolvers when none
+#   adguardhome           AdGuard Home on port 53, dnsmasq on port 54 (AdGuard sends .lan names to it)
+#   via <id> <port>       dnsmasq on port 53 forwarding all lookups to 127.0.0.1#<port> (SmartDNS, MosDNS, ...)
+#   custom <server...>    dnsmasq on port 53 forwarding all lookups to the servers given
+#   tsdns on|off <suffix> send names of the tailnet (<suffix>, e.g. tail1234.ts.net) to Tailscale (100.100.100.100):
+#                         a server rule in dnsmasq and, when AdGuard Home is installed, an upstream rule in its config
+#                         (checked with AdGuardHome --check-config); the DNS server in use does not change
+# Server entries for single domains (/example/1.2.3.4) are kept. Only /etc/config/dhcp, /etc/config/adguardhome
+# and the AdGuard Home config file are changed; the backup is kept in /tmp/dns-plus-bak.
+. /usr/share/libubox/jshn.sh
+umask 077   # the backup holds a copy of the AdGuard Home config
+BAK=/tmp/dns-plus-bak
+D=dhcp.@dnsmasq[0]
+AGH=/etc/init.d/adguardhome
+WAIT=90
+
+out() { json_init; json_add_boolean ok "$1"; json_add_string msg "$2"; json_add_array changes; [ -f $BAK/plan ] && while read -r l; do json_add_string "" "$l"; done < $BAK/plan.cur; json_close_array; json_dump; }
+fail() { rm -f $BAK/plan.cur; json_init; json_add_boolean ok 0; json_add_string msg "$1"; json_dump; exit 1; }
+valid() { case "$1" in ''|*[!0-9A-Za-z.:#@_/-]*) return 1;; esac; return 0; }
+AGHCONF=$(uci -q get adguardhome.config.config_file); [ -n "$AGHCONF" ] || AGHCONF=/etc/adguardhome/adguardhome.yaml
+agh_port() { awk '$0=="dns:"{f=1;next} /^[^ ]/{f=0} f&&$1=="port:"{print $2;exit}' "$AGHCONF" 2>/dev/null; }
+Q100=100.100.100.100
+ts_dm() { servers | grep -qxF "/$TS_SUFFIX/$Q100"; }
+ts_agh() { grep -qF "[/$TS_SUFFIX/]$Q100" "$AGHCONF" 2>/dev/null; }
+servers() { uci -q get $D.server | tr ' ' '\n' | grep -v '^$'; }
+keep_domain() { servers | grep '^/'; }
+
+# target values: PORT (empty = 53), SERVERS (space separated, empty = none), NORESOLV (1 or empty), AGH_ON (1/0)
+target() {
+	MODE=$1; shift
+	case "$MODE" in
+	default)
+		for s in "$@"; do valid "$s" || fail "bad server: $s"; done
+		PORT=; SERVERS="$*"; NORESOLV=; [ -n "$SERVERS" ] && NORESOLV=1; AGH_ON=0 ;;
+	adguardhome)
+		[ -x $AGH ] || fail "AdGuard Home is not installed"
+		[ "$(agh_port)" = 53 ] || fail "AdGuard Home is not set to port 53 (dns: port: in its config)"
+		PORT=54; SERVERS="$(servers | grep -v '^/' | tr '\n' ' ')"; [ -n "$SERVERS" ] || SERVERS=1.1.1.1
+		NORESOLV="$(uci -q get $D.noresolv)"; AGH_ON=1 ;;
+	via)
+		valid "$1" && [ -x "/etc/init.d/$1" ] || fail "unknown DNS service: $1"
+		case "$2" in ''|*[!0-9]*) fail "bad port: $2";; esac
+		[ "$2" != 53 ] || fail "$1 uses port 53 itself: set it to another port first"
+		PORT=; SERVERS="127.0.0.1#$2"; NORESOLV=1; AGH_ON=0 ;;
+	custom)
+		[ $# -gt 0 ] || fail "give at least one server"
+		for s in "$@"; do valid "$s" || fail "bad server: $s"; done
+		PORT=; SERVERS="$*"; NORESOLV=1; AGH_ON=0 ;;
+	tsdns)
+		case "$1" in on|off) TS_ACTION=$1;; *) fail "tsdns: say on or off";; esac
+		case "$2" in *.ts.net) valid "$2" || fail "bad suffix: $2";; *) fail "bad suffix: $2 (expected name.ts.net)";; esac
+		TS_SUFFIX=$2
+		PORT=$(uci -q get $D.port); SERVERS="$(servers | grep -v '^/' | tr '\n' ' ')"; NORESOLV="$(uci -q get $D.noresolv)"
+		AGH_ON=0; pidof AdGuardHome >/dev/null && AGH_ON=1 ;;
+	*) fail "unknown mode: $MODE" ;;
+	esac
+	[ -x $AGH ] || AGH_ON=0
+}
+
+# describe the difference between now and the target (one line per change) into $BAK/plan.cur
+plan() {
+	mkdir -p $BAK; : > $BAK/plan.cur
+	cp=$(uci -q get $D.port); cs=$(servers | grep -v '^/' | tr '\n' ' ' | sed 's/ $//'); cn=$(uci -q get $D.noresolv)
+	ts=$(echo $SERVERS)
+	[ "${cp:-53}" = "${PORT:-53}" ] || echo "dnsmasq port: ${cp:-53} -> ${PORT:-53}" >> $BAK/plan.cur
+	[ "$cs" = "$ts" ] || echo "dnsmasq upstream servers: ${cs:-(from WAN)} -> ${ts:-(from WAN)}" >> $BAK/plan.cur
+	[ "${cn:-0}" = "${NORESOLV:-0}" ] || echo "dnsmasq ignores WAN resolvers (noresolv): ${cn:-0} -> ${NORESOLV:-0}" >> $BAK/plan.cur
+	if [ -x $AGH ]; then
+		ar=0; pidof AdGuardHome >/dev/null && ar=1
+		[ "$ar" = "$AGH_ON" ] || { [ "$AGH_ON" = 1 ] && echo "AdGuard Home: start and enable at boot" >> $BAK/plan.cur || echo "AdGuard Home: stop and disable at boot" >> $BAK/plan.cur; }
+	fi
+	if [ -n "$TS_ACTION" ]; then
+		if [ $TS_ACTION = on ]; then
+			ts_dm || echo "dnsmasq server: add /$TS_SUFFIX/$Q100" >> $BAK/plan.cur
+			[ -f "$AGHCONF" ] && ! ts_agh && echo "AdGuard Home upstream: add [/$TS_SUFFIX/]$Q100 (then restart)" >> $BAK/plan.cur
+		else
+			ts_dm && echo "dnsmasq server: remove /$TS_SUFFIX/$Q100" >> $BAK/plan.cur
+			[ -f "$AGHCONF" ] && ts_agh && echo "AdGuard Home upstream: remove [/$TS_SUFFIX/]$Q100 (then restart)" >> $BAK/plan.cur
+		fi
+	fi
+	[ -s $BAK/plan.cur ] || echo "nothing changes" >> $BAK/plan.cur
+	touch $BAK/plan
+}
+
+set_dnsmasq() {
+	if [ -n "$PORT" ]; then uci set $D.port="$PORT"; else uci -q delete $D.port; fi
+	dom=$(keep_domain)
+	if [ -n "$TS_ACTION" ]; then dom=$(echo "$dom" | grep -vxF "/$TS_SUFFIX/$Q100"); [ $TS_ACTION = on ] && dom="$dom /$TS_SUFFIX/$Q100"; fi
+	uci -q delete $D.server
+	for s in $dom $SERVERS; do uci add_list $D.server="$s"; done
+	if [ -n "$NORESOLV" ]; then uci set $D.noresolv="$NORESOLV"; else uci -q delete $D.noresolv; fi
+	uci commit dhcp
+}
+
+agh_set() { # 1 = on, 0 = off
+	[ -x $AGH ] || return 0
+	if [ "$1" = 1 ]; then
+		uci -q set adguardhome.config.enabled=1; uci commit adguardhome
+		$AGH enable; $AGH restart
+	else
+		$AGH stop; $AGH disable
+		uci -q set adguardhome.config.enabled=0; uci commit adguardhome
+	fi
+}
+
+# AdGuard Home upstream rule for the tailnet; the edited file must pass --check-config or nothing is written
+agh_ts() {
+	[ -n "$TS_ACTION" ] && [ -f "$AGHCONF" ] || return 0
+	if [ $TS_ACTION = on ]; then ts_agh && return 0
+		awk -v r="    - '[/$TS_SUFFIX/]$Q100'" '/^  upstream_dns:$/{f=1;print;next} f&&!/^    - /{print r;f=0} {print}' "$AGHCONF" > $BAK/agh.new
+	else ts_agh || return 0
+		grep -vF "[/$TS_SUFFIX/]$Q100" "$AGHCONF" > $BAK/agh.new
+	fi
+	if [ $TS_ACTION = on ] && ! grep -qF "[/$TS_SUFFIX/]$Q100" $BAK/agh.new; then rm -f $BAK/agh.new; return 1; fi
+	mkdir -p $BAK/agcw; /usr/bin/AdGuardHome --check-config --no-permcheck -c $BAK/agh.new -w $BAK/agcw >/dev/null 2>&1 || { rm -rf $BAK/agh.new $BAK/agcw; return 1; }
+	rm -rf $BAK/agcw; cat $BAK/agh.new > "$AGHCONF"; rm -f $BAK/agh.new
+}
+
+# order matters: the server leaving port 53 stops before the one taking it starts
+switch() {
+	if [ -n "$TS_ACTION" ]; then
+		agh_ts || return 1; set_dnsmasq; /etc/init.d/dnsmasq restart
+		[ "$AGH_ON" = 1 ] && $AGH restart
+		return 0
+	fi
+	if [ "$AGH_ON" = 1 ]; then set_dnsmasq; /etc/init.d/dnsmasq restart; agh_set 1
+	else agh_set 0; set_dnsmasq; /etc/init.d/dnsmasq restart; fi
+}
+
+case "$1" in
+plan)
+	shift; target "$@"; plan; out 1 "preview" ;;
+apply)
+	shift
+	[ -f $BAK/pending ] && fail "an earlier change still waits for confirmation"
+	target "$@"; plan
+	cp /etc/config/dhcp $BAK/dhcp
+	[ -f /etc/config/adguardhome ] && cp /etc/config/adguardhome $BAK/adguardhome
+	[ -f "$AGHCONF" ] && cp -p "$AGHCONF" $BAK/agh.yaml
+	pidof AdGuardHome >/dev/null && echo 1 > $BAK/agh_running || echo 0 > $BAK/agh_running
+	[ -x $AGH ] && $AGH enabled && echo 1 > $BAK/agh_enabled || echo 0 > $BAK/agh_enabled
+	logger -t dns-plus "switching DNS to: $*"
+	switch || { rm -f $BAK/pending; fail "the AdGuard Home config did not pass --check-config; nothing was changed"; }
+	echo $(( $(date +%s) + WAIT )) > $BAK/pending
+	# undo by itself unless confirmed (detached from the caller)
+	( sleep $WAIT; [ -f $BAK/pending ] && /usr/libexec/dns-plus-mode rollback >/dev/null 2>&1 ) </dev/null >/dev/null 2>&1 &
+	out 1 "applied; confirm within $WAIT s" ;;
+confirm)
+	[ -f $BAK/pending ] || fail "nothing to confirm"
+	rm -f $BAK/pending; logger -t dns-plus "DNS change kept"
+	json_init; json_add_boolean ok 1; json_add_string msg "kept"; json_dump ;;
+rollback)
+	[ -f $BAK/pending ] || fail "nothing to undo"
+	cp $BAK/dhcp /etc/config/dhcp
+	[ -f $BAK/adguardhome ] && cp $BAK/adguardhome /etc/config/adguardhome
+	[ -f $BAK/agh.yaml ] && cat $BAK/agh.yaml > "$AGHCONF"
+	if [ "$(cat $BAK/agh_running)" = 1 ]; then
+		/etc/init.d/dnsmasq restart; $AGH restart
+	else
+		[ -x $AGH ] && $AGH stop; /etc/init.d/dnsmasq restart
+	fi
+	if [ -x $AGH ]; then [ "$(cat $BAK/agh_enabled)" = 1 ] && $AGH enable || $AGH disable; fi
+	rm -f $BAK/pending; logger -t dns-plus "DNS change undone"
+	json_init; json_add_boolean ok 1; json_add_string msg "undone"; json_dump ;;
+*)
+	fail "usage: dns-plus-mode plan|apply <mode> [args] | confirm | rollback" ;;
+esac

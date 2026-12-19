@@ -1,0 +1,14 @@
+{
+	"luci-app-rtplus": {
+		"description": "Routing page (kwrt-vantage-plus): read-only live IPv4 routes and rules for the overview",
+		"read": {
+			"file": {
+				"/sbin/ip -4 route show table all": [ "exec" ],
+				"/sbin/ip -4 rule show": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ]
+			}
+		}
+	}
+}

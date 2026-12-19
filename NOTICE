@@ -12,6 +12,10 @@ license of their origin:
   htdocs/.../view/system/leds-plus.js      luci-mod-system  leds.js    (OpenWrt LuCI, Apache-2.0)
   htdocs/.../view/system/mounts-plus.js    luci-mod-system  mounts.js  (OpenWrt LuCI, Apache-2.0)
   htdocs/.../view/network/dhcp-plus.js     luci-mod-network dhcp.js    (OpenWrt LuCI, Apache-2.0)
+  htdocs/.../view/network/dns-plus.js      luci-mod-network dns.js     (OpenWrt LuCI, Apache-2.0)
+  htdocs/.../view/network/interfaces-plus.js luci-mod-network interfaces.js (OpenWrt LuCI, Apache-2.0)
+  htdocs/.../view/network/routes-plus.js   luci-mod-network routes.js (OpenWrt LuCI, Apache-2.0)
+  htdocs/.../view/firewall/{zones,rules,forwards}-plus.js  luci-app-firewall {zones,rules,forwards}.js (OpenWrt LuCI, Apache-2.0)
   htdocs/.../view/system/files-plus.js      luci-app-footstrap-files browser.js (license: see upstream package)
   htdocs/.../view/system/sysctl-plus.js     luci-app-sysctl sysctl.js 1.7.1 (license: see upstream package)
   htdocs/.../view/system/partexp-plus.js   luci-app-partexp partexp.js 2.0.5 (sirpdboy, license: see upstream package)
@@ -21,7 +25,11 @@ license of their origin:
   src/files/browser.orig.js, src/sysctl/sysctl.orig.js, src/leds/leds.orig.js,
   src/mounts/mounts.orig.js, src/partexp/partexp.orig.js, src/wizard/initsetup.orig.js,
   src/menugroups/menu-vantage.orig.js, src/dashboard/overview.orig.js, src/dashboard/insight.orig.js,
-  src/dashboard/layout.orig.js, src/dhcp/dhcp.orig.js, src/diagnostics/diagnostics.orig.js
+  src/dashboard/layout.orig.js, src/dhcp/dhcp.orig.js, src/diagnostics/diagnostics.orig.js,
+  src/dns/dns.orig.js
+  src/firewall/{zones,rules,forwards}.orig.js
+  src/interfaces/interfaces.orig.js
+  src/routing/routes.orig.js
                                             unmodified upstream copies, kept as patch input
 
 The upstream license of luci-app-footstrap-files, luci-app-sysctl, luci-app-partexp, luci-app-wizard, luci-theme-vantage and luci-app-vantage was not

@@ -1,0 +1,14 @@
+{
+	"luci-app-ifplus": {
+		"description": "Interfaces page (kwrt-vantage-plus): read-only ARP table for the devices-online count",
+		"read": {
+			"file": {
+				"/proc/net/arp": [ "read" ]
+			},
+			"ubus": {
+				"file": [ "read" ]
+			},
+			"uci": [ "dhcp", "firewall" ]
+		}
+	}
+}

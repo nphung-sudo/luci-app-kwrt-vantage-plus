@@ -469,11 +469,6 @@
 		"action": {
 			"type": "view",
 			"path": "system/power-plus"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-syscontrol"
-			]
 		}
 	},
 	"admin/system/syscontrol/shutdown": {
@@ -783,6 +778,168 @@
 		"depends": {
 			"acl": [
 				"luci-mod-network-diagnostics"
+			]
+		}
+	},
+	"admin/network/dns": {
+		"action": {
+			"type": "view",
+			"path": "network/dns-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-dns",
+				"luci-app-dnsplus"
+			]
+		}
+	},
+	"admin/network/dns/classic": {
+		"action": {
+			"type": "view",
+			"path": "network/dns"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-dns"
+			]
+		}
+	},
+	"admin/network/firewall/zones": {
+		"action": {
+			"type": "view",
+			"path": "firewall/zones-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-firewall",
+				"luci-app-fwplus"
+			]
+		}
+	},
+	"admin/network/firewall/zones/classic": {
+		"action": {
+			"type": "view",
+			"path": "firewall/zones"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-firewall"
+			]
+		}
+	},
+	"admin/network/firewall/rules": {
+		"action": {
+			"type": "view",
+			"path": "firewall/rules-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-firewall",
+				"luci-app-fwplus"
+			]
+		}
+	},
+	"admin/network/firewall/rules/classic": {
+		"action": {
+			"type": "view",
+			"path": "firewall/rules"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-firewall"
+			]
+		}
+	},
+	"admin/network/firewall/forwards": {
+		"action": {
+			"type": "view",
+			"path": "firewall/forwards-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-firewall",
+				"luci-app-fwplus"
+			]
+		}
+	},
+	"admin/network/firewall/forwards/classic": {
+		"action": {
+			"type": "view",
+			"path": "firewall/forwards"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-firewall"
+			]
+		}
+	},
+	"admin/network/fullconenat": {
+		"depends": {
+			"fs": {
+				"/usr/lib/lua/luci/controller/fullconenat.moved-to-services": "file"
+			}
+		}
+	},
+	"admin/services/fullconenat": {
+		"title": "Full Cone NAT",
+		"order": 90,
+		"action": {
+			"type": "cbi",
+			"path": "fullconenat",
+			"post": {
+				"cbi.submit": true
+			}
+		},
+		"depends": {
+			"fs": {
+				"/usr/lib/lua/luci/model/cbi/fullconenat.lua": "file",
+				"/etc/config/fullconenat": "file"
+			}
+		}
+	},
+	"admin/network/network": {
+		"action": {
+			"type": "view",
+			"path": "network/interfaces-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-config",
+				"luci-app-ifplus"
+			]
+		}
+	},
+	"admin/network/network/classic": {
+		"action": {
+			"type": "view",
+			"path": "network/interfaces"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-config"
+			]
+		}
+	},
+	"admin/network/routes": {
+		"action": {
+			"type": "view",
+			"path": "network/routes-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-config",
+				"luci-app-rtplus"
+			]
+		}
+	},
+	"admin/network/routes/classic": {
+		"action": {
+			"type": "view",
+			"path": "network/routes"
+		},
+		"depends": {
+			"acl": [
+				"luci-mod-network-config"
 			]
 		}
 	}

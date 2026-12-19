@@ -1,0 +1,62 @@
+#!/usr/bin/ucode
+// dns-plus-log: recent DNS queries for the LuCI DNS page (kwrt-vantage-plus). Read-only.
+// Reads the end (about 3 MB) of AdGuard Home's querylog.json, found through the running process's -w
+// work dir, and prints JSON: totals, top names, top blocked names, top clients and the last 300 queries.
+// Prints {"source":null} when no supported query log is found.
+'use strict';
+import { readfile, stat, open, popen } from 'fs';
+
+const TAIL = 3000000, KEEP = 300, TOP = 10;
+
+function workdir() {
+	let p = popen('pidof AdGuardHome'), pid = trim(p.read('all') || ''); p.close();
+	pid = split(pid, ' ')[0];
+	if (!pid) return null;
+	let a = split(readfile(`/proc/${pid}/cmdline`) || '', '\0');
+	for (let i = 0; i < length(a) - 1; i++) if (a[i] == '-w' || a[i] == '--work-dir') return a[i + 1];
+	return null;
+}
+
+let w = workdir(), file = null;
+if (w) for (let f in [ `${w}/data/querylog.json`, `${w}/querylog.json` ]) if (stat(f)) { file = f; break; }
+if (!file) { print(sprintf('%J\n', { source: null })); exit(0); }
+
+let st = stat(file), fh = open(file, 'r');
+if (st.size > TAIL) fh.seek(st.size - TAIL, 0);
+let data = fh.read('all') || ''; fh.close();
+let lines = split(data, '\n');
+if (st.size > TAIL) shift(lines);   // first line is cut
+
+let n = 0, blocked = 0, cached = 0, ms = 0, msn = 0, first = null, last = null;
+let dom = {}, bdom = {}, cli = {}, ups = {}, recent = [];
+for (let l in lines) {
+	if (!l) continue;
+	let q = null;
+	try { q = json(l); } catch (e) { continue; }
+	if (!q || !q.QH) continue;
+	n++;
+	if (first == null) first = q.T; last = q.T;
+	let b = !!(q.Result && q.Result.IsFiltered);
+	if (b) { blocked++; bdom[q.QH] = (bdom[q.QH] || 0) + 1; }
+	else dom[q.QH] = (dom[q.QH] || 0) + 1;
+	if (q.Cached) cached++;
+	if (q.Elapsed) { ms += q.Elapsed / 1000000; msn++; }
+	if (q.IP) cli[q.IP] = (cli[q.IP] || 0) + 1;
+	if (q.Upstream) ups[q.Upstream] = (ups[q.Upstream] || 0) + 1;
+	push(recent, { t: q.T, ip: q.IP, name: q.QH, type: q.QT, blocked: b,
+		rule: b && q.Result.Rules && q.Result.Rules[0] ? q.Result.Rules[0].Text : null,
+		cached: !!q.Cached, ms: q.Elapsed ? int(q.Elapsed / 100000 + 0.5) / 10 : null, upstream: q.Upstream });
+	if (length(recent) > KEEP) shift(recent);
+}
+
+function top(o) {
+	let a = map(keys(o), k => [ k, o[k] ]);
+	a = sort(a, (x, y) => y[1] - x[1]);
+	return slice(a, 0, TOP);
+}
+
+print(sprintf('%J\n', {
+	source: 'adguardhome', size: st.size, total: n, blocked: blocked, cached: cached,
+	avg_ms: msn ? int(ms / msn * 10 + 0.5) / 10 : null, first: first, last: last,
+	top: top(dom), top_blocked: top(bdom), clients: top(cli), upstreams: top(ups), recent: reverse(recent)
+}));

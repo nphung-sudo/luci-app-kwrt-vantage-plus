@@ -83,7 +83,7 @@ const vpDhcp={
 	ensure(){
 		if(this.el)return;
 		const self=this;
-		this.el={ov:E('div',{'class':'vp-ov'}),count:E('span',{'class':'vp-muted'}),dyn:E('div'),
+		this.el={ov:E('div',{'class':'vp-ov'}),count:E('span',{'class':'vp-muted'}),dyn:E('div',{'class':'vp-scroll'}),
 			netSel:E('select',{'class':'cbi-input-select','change':function(ev){self.filt.net=ev.target.value;self.paint();}}),
 			bad:E('button',{'class':'btn cbi-button vp-chip','click':function(){self.filt.bad=!self.filt.bad;self.paint();}})};
 		this.el.dynWrap=E('div',{'class':'vp-dynwrap'},[E('h4',{},_('Connected without a static lease')),this.el.dyn]);
@@ -162,7 +162,7 @@ const vpDhcp={
 	paint(){
 		if(!this.el||!this.pools)return;
 		this.analyse();const self=this,grid=this.root&&document.body.contains(this.root)?this.grid():null;
-		if(grid){let shown=0,total=0;
+		if(grid){let shown=0,total=0;this.wrap(grid);
 			grid.querySelectorAll('.vp-st[data-vp-sid]').forEach(function(el){self.paintCell(el);});
 			grid.querySelectorAll('tr.cbi-section-table-row[data-sid]').forEach(function(tr){const st=self.state[tr.getAttribute('data-sid')];total++;
 				const ok=!st||self.matches(st);tr.style.display=ok?'':'none';if(ok)shown++;});
@@ -182,6 +182,8 @@ const vpDhcp={
 				E('td',{'class':'td vp-act'},E('button',{'class':'btn cbi-button cbi-button-add','click':ui.createHandlerFn(self,'makeStatic',l)},_('Make static')))]);
 		}))):E('em',{'class':'vp-muted'},_('Every connected device has a static lease.')));
 	},
+	/* long tables scroll inside a box with the header row kept in view */
+	wrap(tbl){if(!tbl||!tbl.parentNode||tbl.parentNode.classList.contains('vp-scroll'))return;const w=E('div',{'class':'vp-scroll'});tbl.parentNode.insertBefore(w,tbl);w.appendChild(tbl);},
 	grid(){const sec=this.root.closest('.cbi-section')||document;return sec.querySelector('table.cbi-section-table');},
 	makeStatic(l){
 		const ss=this.ss,sid=ss.map.data.add('dhcp','host');
@@ -213,6 +215,7 @@ const vpDhcp={
 			if(!muts.some(function(m){return Array.prototype.some.call(m.addedNodes,function(n){return n.nodeType==1&&(n.matches('tr,table,.vp-st')||n.querySelector&&n.querySelector('.vp-st'));});}))return;
 			clearTimeout(t);t=setTimeout(function(){self.repaint();},50);
 		}).observe(mapEl,{childList:true,subtree:true});
+		this.wrap(mapEl.querySelector('#lease_status_table'));this.wrap(mapEl.querySelector('#lease6_status_table'));
 		this.decorate(mapEl);
 		this.repaint();
 	},

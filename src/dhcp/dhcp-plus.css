@@ -45,3 +45,13 @@ tr.vp-has-issue > td:first-child { box-shadow: inset 3px 0 0 var(--warn, #d29922
 .vp-advbtn { font-size: .85em; }
 .vp-sum table.vp-v6 { width: 100% !important; margin: 8px 0 0 !important; }
 .vp-sum .vp-sum-w a { font-size: inherit; }
+.vp-scroll { max-height: 60vh; overflow: auto; border: 1px solid var(--line, rgba(127,127,127,.3)); border-radius: 10px; margin: 6px 0; }
+div.vp-scroll > table.table, .cbi-section div.vp-scroll > table { margin: 0 !important; width: 100% !important; max-width: 100% !important; }
+.vp-scroll thead th, .vp-scroll tr.table-titles > th, .vp-scroll tr.cbi-section-table-titles > th { position: sticky !important; top: 0 !important; z-index: 2; background: var(--s1, #16181b) !important; box-shadow: inset 0 -1px 0 var(--line, rgba(127,127,127,.3)); }
+.vp-scroll table.cbi-section-table > thead > tr > th:nth-child(1) { width: 20%; }
+.vp-scroll table.cbi-section-table > thead > tr > th:nth-child(2) { width: 14%; }
+.vp-scroll table.cbi-section-table > thead > tr > th:nth-child(3) { width: 11%; }
+.vp-scroll table.cbi-section-table > thead > tr > th:nth-child(4) { width: 20%; }
+.vp-scroll table.cbi-section-table > thead > tr > th:nth-child(5) { width: 8%; }
+.vp-scroll table.cbi-section-table > thead > tr > th:nth-child(6) { width: 15%; }
+.vp-scroll table.cbi-section-table td .vp-st { max-width: 100%; }

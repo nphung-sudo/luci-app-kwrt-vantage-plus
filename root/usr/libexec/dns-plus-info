@@ -1,0 +1,138 @@
+#!/bin/sh
+# dns-plus-info: read-only facts for the LuCI DNS page (kwrt-vantage-plus).
+# Prints JSON: AdGuard Home state and the non-secret parts of its dns: section
+# (port, bind hosts, upstreams, bootstrap, cache, DNSSEC), its web address,
+# who listens on DNS ports, and the resolvers the router itself uses.
+# It never prints users, passwords or anything else from the AdGuard config.
+. /usr/share/libubox/jshn.sh
+
+json_init
+
+# AdGuard Home
+CONF=$(uci -q get adguardhome.config.config_file)
+[ -n "$CONF" ] || CONF=/etc/adguardhome/adguardhome.yaml
+json_add_object adguard
+json_add_boolean installed "$([ -x /usr/bin/AdGuardHome ] && echo 1 || echo 0)"
+json_add_boolean enabled "$([ "$(uci -q get adguardhome.config.enabled)" = 1 ] && echo 1 || echo 0)"
+json_add_boolean running "$(pgrep -f /usr/bin/AdGuardHome >/dev/null && echo 1 || echo 0)"
+if [ -r "$CONF" ]; then
+	# scalar keys of the top-level dns: section
+	sect() { awk -v s="$1:" '$0==s{f=1;next} /^[^ ]/{f=0} f' "$CONF"; }
+	scal() { sect "$1" | awk -v k="  $2:" 'index($0,k)==1{sub(/^[^:]*:[ ]*/,"");gsub(/^"|"$/,"");print;exit}'; }
+	list() { sect "$1" | awk -v k="  $2:" 'index($0,k)==1{f=1;next} f&&/^    - /{sub(/^    - /,"");gsub(/^'\''|'\''$/,"");print;next} f{exit}'; }
+	json_add_string port "$(scal dns port)"
+	json_add_string upstream_mode "$(scal dns upstream_mode)"
+	json_add_string cache_enabled "$(scal dns cache_enabled)"
+	json_add_string cache_size "$(scal dns cache_size)"
+	json_add_string dnssec "$(scal dns enable_dnssec)"
+	json_add_string aaaa_disabled "$(scal dns aaaa_disabled)"
+	json_add_string protection "$(scal filtering protection_enabled)"
+	json_add_string web "$(scal http address)"
+	for k in bind_hosts upstream_dns bootstrap_dns; do
+		json_add_array "$k"
+		list dns "$k" | while read -r v; do echo "$v"; done > /tmp/.dnsplus.$$
+		while read -r v; do json_add_string "" "$v"; done < /tmp/.dnsplus.$$
+		rm -f /tmp/.dnsplus.$$
+		json_close_array
+	done
+fi
+json_close_object
+
+# who listens on DNS ports (53 and the dnsmasq port)
+DMP=$(uci -q get dhcp.@dnsmasq[0].port); [ -n "$DMP" ] || DMP=53
+json_add_array listen
+netstat -lnup 2>/dev/null | awk -v p="$DMP" '$1 ~ /^udp/ { n=split($4,a,":"); port=a[n]; if (port=="53" || port==p) { prog=$NF; sub(/^[0-9]+\//,"",prog); print $4 " " prog } }' > /tmp/.dnsplus.$$
+while read -r addr prog; do
+	json_add_object ""; json_add_string addr "$addr"; json_add_string prog "$prog"; json_close_object
+done < /tmp/.dnsplus.$$
+rm -f /tmp/.dnsplus.$$
+json_close_array
+
+# resolvers the router itself uses
+json_add_array router_resolvers
+awk '$1=="nameserver"{print $2}' /etc/resolv.conf 2>/dev/null > /tmp/.dnsplus.$$
+while read -r v; do json_add_string "" "$v"; done < /tmp/.dnsplus.$$
+rm -f /tmp/.dnsplus.$$
+json_close_array
+
+# resolvers the WAN interfaces supply (used by dnsmasq when it has no servers of its own)
+json_add_array wan_resolvers
+awk '$1=="nameserver"{print $2}' /tmp/resolv.conf.d/resolv.conf.auto 2>/dev/null | sort -u > /tmp/.dnsplus.$$
+while read -r v; do json_add_string "" "$v"; done < /tmp/.dnsplus.$$
+rm -f /tmp/.dnsplus.$$
+json_close_array
+# DNS software installed on the router. One line per known package:
+#   id (= /etc/init.d name) | display name | process name | listen port | LuCI page
+lucipage() { [ -n "$(ls /usr/share/luci/menu.d/luci-app-$1.json /usr/lib/lua/luci/controller/$1.lua 2>/dev/null)" ] && echo "$2"; }
+stubport() { uci -q get stubby.global.listen_address | tr ' ' '\n' | sed -n 's/^127\.0\.0\.1@\([0-9]*\)$/\1/p' | head -1; }
+dcport() { sed -n 's/^listen_addresses *= *\[.*127\.0\.0\.1:\([0-9]*\).*/\1/p' /etc/dnscrypt-proxy2/dnscrypt-proxy.toml 2>/dev/null | head -1; }
+json_add_array providers
+for id in adguardhome smartdns mosdns https-dns-proxy unbound stubby dnscrypt-proxy; do
+	[ -x /etc/init.d/$id ] || continue
+	case $id in
+	adguardhome) name="AdGuard Home"; proc=AdGuardHome; port=$(scal dns port 2>/dev/null); ui="" ;;
+	smartdns) name="SmartDNS"; proc=smartdns; port=$(uci -q get smartdns.@smartdns[0].port); port=${port:-6053}; ui=$(lucipage smartdns admin/services/smartdns) ;;
+	mosdns) name="MosDNS"; proc=mosdns; port=$(uci -q get mosdns.config.listen_port); port=${port:-5335}; ui=$(lucipage mosdns admin/services/mosdns) ;;
+	https-dns-proxy) name="DNS over HTTPS proxy"; proc=https-dns-proxy; port=$(uci -q get https-dns-proxy.@https-dns-proxy[0].listen_port); port=${port:-5053}; ui=$(lucipage https-dns-proxy admin/services/https-dns-proxy) ;;
+	unbound) name="Unbound"; proc=unbound; port=$(uci -q get unbound.@unbound[0].listen_port); port=${port:-53}; ui=$(lucipage unbound admin/services/unbound) ;;
+	stubby) name="Stubby (DNS over TLS)"; proc=stubby; port=$(stubport); port=${port:-5453}; ui=$(lucipage stubby admin/services/stubby) ;;
+	dnscrypt-proxy) name="dnscrypt-proxy"; proc=dnscrypt-proxy; port=$(dcport); port=${port:-5300}; ui=$(lucipage dnscrypt-proxy admin/services/dnscrypt-proxy) ;;
+	esac
+	json_add_object ""
+	json_add_string id "$id"; json_add_string name "$name"; json_add_string port "$port"; json_add_string ui "$ui"
+	json_add_boolean enabled "$(/etc/init.d/$id enabled && echo 1 || echo 0)"
+	json_add_boolean running "$(pidof $proc >/dev/null && echo 1 || echo 0)"
+	json_close_object
+done
+json_close_array
+# Passwall can take over DNS when it runs
+json_add_object passwall
+json_add_boolean installed "$([ -f /etc/config/passwall ] && echo 1 || echo 0)"
+json_add_boolean enabled "$([ "$(uci -q get passwall.@global[0].enabled)" = 1 ] && echo 1 || echo 0)"
+json_add_string dns_mode "$(uci -q get passwall.@global[0].dns_mode)"
+json_add_boolean dns_redirect "$([ "$(uci -q get passwall.@global[0].dns_redirect)" = 1 ] && echo 1 || echo 0)"
+json_close_object
+# DNS ad blockers that feed block lists into dnsmasq (they are not DNS servers themselves).
+# The list files are found by name in the usual dnsmasq include dirs; counts are lines in them.
+json_add_array blockers
+for id in adblock adblock-fast; do
+	[ -x /etc/init.d/$id ] || continue
+	case $id in
+	adblock) name="Adblock"; en=$(uci -q get adblock.global.adb_enabled); dns=$(uci -q get adblock.global.adb_dns); ui=$(lucipage adblock admin/services/adblock) ;;
+	adblock-fast) name="Adblock-Fast"; en=$(uci -q get adblock-fast.config.enabled); dns=$(uci -q get adblock-fast.config.dns); ui=$(lucipage adblock-fast admin/services/adblock-fast) ;;
+	esac
+	f=$(ls -t /tmp/dnsmasq.d/*adb* /tmp/dnsmasq.cfg*.d/*adb* /var/run/$id/*dnsmasq* /var/run/$id/*.servers /var/run/$id/*.addnhosts 2>/dev/null | head -1)
+	json_add_object ""
+	json_add_string id "$id"; json_add_string name "$name"; json_add_string dns "$dns"; json_add_string ui "$ui"
+	json_add_boolean enabled "$([ "$en" = 1 ] && echo 1 || echo 0)"
+	json_add_boolean boot "$(/etc/init.d/$id enabled && echo 1 || echo 0)"
+	json_add_string list "$f"
+	json_add_int domains "$([ -n "$f" ] && wc -l < "$f" || echo 0)"
+	json_add_int updated "$([ -n "$f" ] && date -r "$f" +%s || echo 0)"
+	json_close_object
+done
+json_close_array
+# Tailscale and its MagicDNS (100.100.100.100 answers names of the tailnet)
+json_add_object tailscale
+json_add_boolean installed "$([ -x /usr/sbin/tailscale ] && echo 1 || echo 0)"
+json_add_boolean running "$(pidof tailscaled >/dev/null && echo 1 || echo 0)"
+if [ -x /usr/sbin/tailscale ] && pidof tailscaled >/dev/null; then
+	tailscale status --json 2>/dev/null > /tmp/.dnsplus.ts.$$
+	json_add_string state "$(jsonfilter -i /tmp/.dnsplus.ts.$$ -e @.BackendState)"
+	json_add_string suffix "$(jsonfilter -i /tmp/.dnsplus.ts.$$ -e @.MagicDNSSuffix)"
+	json_add_string self "$(jsonfilter -i /tmp/.dnsplus.ts.$$ -e @.Self.DNSName | sed s/.$//)"
+	json_add_string ip "$(jsonfilter -i /tmp/.dnsplus.ts.$$ -e @.Self.TailscaleIPs[0])"
+	json_add_int peers "$(jsonfilter -i /tmp/.dnsplus.ts.$$ -e @.Peer[*].Online | wc -l)"
+	json_add_int online "$(jsonfilter -i /tmp/.dnsplus.ts.$$ -e @.Peer[*].Online | grep -c true)"
+	rm -f /tmp/.dnsplus.ts.$$
+	json_add_boolean accept_dns "$(tailscale debug prefs 2>/dev/null | jsonfilter -e @.CorpDNS | grep -q true && echo 1 || echo 0)"
+fi
+json_close_object
+# the hand-edited AdGuard Home init script: same as the saved copy (custom), replaced by a package upgrade (changed)
+if [ -x /etc/init.d/adguardhome ]; then
+	if [ ! -f /etc/adguardhome/adguardhome.init ]; then s=nosave; elif cmp -s /etc/init.d/adguardhome /etc/adguardhome/adguardhome.init; then s=custom; else s=changed; fi
+	json_add_string agh_init "$s"
+fi
+# a mode switch made from the DNS page that waits for confirmation (see dns-plus-mode)
+json_add_string pending "$(cat /tmp/dns-plus-bak/pending 2>/dev/null)"
+json_dump

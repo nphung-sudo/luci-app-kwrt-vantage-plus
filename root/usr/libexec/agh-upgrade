@@ -1,0 +1,88 @@
+#!/bin/sh
+# agh-upgrade: upgrade the AdGuard Home package without leaving the network without DNS (kwrt-vantage-plus).
+#   agh-upgrade check    JSON: installed and available version (runs opkg update)
+#   agh-upgrade run      start the upgrade in the background; progress in /tmp/agh-upgrade.log
+#   agh-upgrade status   JSON: state (idle|running|done|failed|uptodate) and the last log lines
+#   agh-upgrade worker   the upgrade itself (used by run)
+# Why: the package owns /etc/init.d/adguardhome, and this router runs a hand-edited one (mounts
+# /mnt/mmcblk0p27, uses the data dir there, runs as root). opkg replaces it with the stock one, which
+# cannot read the root-owned config, so AdGuard Home stays down and nothing answers port 53.
+# Steps: download the package first (AdGuard still answers), let dnsmasq answer port 53 meanwhile,
+# install, put the hand-edited init script back (/etc/adguardhome/adguardhome.init), start AdGuard,
+# test it, give port 53 back. If AdGuard does not answer, dnsmasq keeps port 53 and the state says failed.
+. /usr/share/libubox/jshn.sh
+umask 077
+LOG=/tmp/agh-upgrade.log
+STATE=/tmp/agh-upgrade.state
+LOCK=/tmp/agh-upgrade.lock
+SAVED=/etc/adguardhome/adguardhome.init
+INIT=/etc/init.d/adguardhome
+DL=/mnt/mmcblk0p27/package/agh-upgrade
+BAK=/mnt/mmcblk0p27/package/agh-upgrade/backup
+D=dhcp.@dnsmasq[0]
+
+log() { echo "$(date '+%H:%M:%S') $*" >> $LOG; logger -t agh-upgrade "$*"; }
+setstate() { echo "$1" > $STATE; }
+installed() { opkg status adguardhome 2>/dev/null | sed -n 's/^Version: //p'; }
+answers() { # $1 = server; true when it resolves a name
+	nslookup openwrt.org "$1" 2>/dev/null | awk '/answer:/{a=1} a&&/^Address/{f=1} END{exit !f}'; }
+
+case "$1" in
+check)
+	opkg update >/dev/null 2>&1
+	avail=$(opkg list-upgradable 2>/dev/null | awk '$1=="adguardhome"{print $5}')
+	json_init; json_add_string installed "$(installed)"; json_add_string available "$avail"
+	json_add_boolean saved_init "$([ -f $SAVED ] && echo 1 || echo 0)"
+	json_dump ;;
+run)
+	[ -f $LOCK ] && { json_init; json_add_boolean ok 0; json_add_string msg "an upgrade is already running"; json_dump; exit 1; }
+	[ -f /tmp/dns-plus-bak/pending ] && { json_init; json_add_boolean ok 0; json_add_string msg "a DNS change waits for Keep on the DNS page"; json_dump; exit 1; }
+	[ -f $SAVED ] || { json_init; json_add_boolean ok 0; json_add_string msg "no saved init script at $SAVED"; json_dump; exit 1; }
+	: > $LOG; setstate running
+	( /usr/libexec/agh-upgrade worker ) </dev/null >/dev/null 2>&1 &
+	json_init; json_add_boolean ok 1; json_add_string msg "started"; json_dump ;;
+status)
+	json_init; json_add_string state "$(cat $STATE 2>/dev/null || echo idle)"; json_add_string installed "$(installed)"
+	json_add_array log; tail -n 20 $LOG 2>/dev/null > /tmp/.aghup.$$; while read -r l; do json_add_string "" "$l"; done < /tmp/.aghup.$$; rm -f /tmp/.aghup.$$; json_close_array
+	json_dump ;;
+worker)
+	touch $LOCK; trap 'rm -f $LOCK' EXIT
+	old=$(installed); log "installed: $old"
+	opkg update >/dev/null 2>&1
+	avail=$(opkg list-upgradable 2>/dev/null | awk '$1=="adguardhome"{print $5}')
+	[ -n "$avail" ] || { log "already up to date"; setstate uptodate; exit 0; }
+	log "available: $avail"
+	mkdir -p $DL $BAK; rm -f $DL/adguardhome_*.ipk
+	( cd $DL && opkg download adguardhome >/dev/null 2>&1 )
+	IPK=$(ls $DL/adguardhome_*.ipk 2>/dev/null | head -1)
+	[ -n "$IPK" ] || { log "download failed; nothing changed"; setstate failed; exit 1; }
+	log "downloaded $(basename $IPK)"
+	cp -p $INIT $BAK/init.before; cp -p /etc/adguardhome/adguardhome.yaml $BAK/adguardhome.yaml
+	cp /etc/config/dhcp $BAK/dhcp; cp /etc/config/adguardhome $BAK/uci-adguardhome
+	# dnsmasq answers port 53 during the install
+	log "dnsmasq takes port 53"
+	$INIT stop; killall AdGuardHome 2>/dev/null
+	uci -q delete $D.port; uci commit dhcp; /etc/init.d/dnsmasq restart; sleep 2
+	answers 127.0.0.1 && log "dnsmasq answers on port 53" || log "warning: dnsmasq does not answer on port 53"
+	log "installing"
+	opkg install "$IPK" >> $LOG 2>&1; rc=$?
+	# the package scripts may start the stock service: stop it before it fights dnsmasq for port 53
+	$INIT stop 2>/dev/null; killall AdGuardHome 2>/dev/null
+	cat $SAVED > $INIT; chmod 755 $INIT; $INIT enable
+	cp /etc/config/adguardhome /etc/config/adguardhome.after-upgrade 2>/dev/null; cat $BAK/uci-adguardhome > /etc/config/adguardhome
+	[ $rc = 0 ] && log "installed $(installed); hand-edited init script restored" || log "opkg install failed (rc $rc); init script restored"
+	# give port 53 back to AdGuard Home
+	cat $BAK/dhcp > /etc/config/dhcp; /etc/init.d/dnsmasq restart; $INIT start
+	i=0; while [ $i -lt 20 ]; do answers 127.0.0.1 && break; sleep 1; i=$((i+1)); done
+	if answers 127.0.0.1 && pidof AdGuardHome >/dev/null; then
+		log "AdGuard Home answers on port 53 ($(/usr/bin/AdGuardHome --version 2>/dev/null | sed 's/.*version //'))"
+		[ $rc = 0 ] && setstate done || setstate failed
+	else
+		log "AdGuard Home does not answer: dnsmasq takes port 53 again; backup in $BAK"
+		$INIT stop; killall AdGuardHome 2>/dev/null
+		uci -q delete $D.port; uci commit dhcp; /etc/init.d/dnsmasq restart
+		setstate failed
+	fi ;;
+*)
+	echo "usage: agh-upgrade check|run|status" >&2; exit 1 ;;
+esac

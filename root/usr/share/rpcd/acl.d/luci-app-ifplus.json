@@ -3,12 +3,24 @@
 		"description": "Interfaces page (kwrt-vantage-plus): read-only ARP table for the devices-online count",
 		"read": {
 			"file": {
-				"/proc/net/arp": [ "read" ]
+				"/proc/net/arp": [
+					"read"
+				],
+				"/sys/module/qca_nss_drv": [
+					"list",
+					"read"
+				]
 			},
 			"ubus": {
-				"file": [ "read" ]
+				"file": [
+					"read",
+					"stat"
+				]
 			},
-			"uci": [ "dhcp", "firewall" ]
+			"uci": [
+				"dhcp",
+				"firewall"
+			]
 		}
 	}
 }

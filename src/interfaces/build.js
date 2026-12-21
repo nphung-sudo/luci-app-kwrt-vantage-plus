@@ -10,7 +10,7 @@
 const fs=require('fs'), path=require('path'), d=__dirname;
 const OUTDIR=process.argv[2]||path.join(d,'../../htdocs/luci-static/resources/view/network');
 const FORCE_STOCK=process.env.FORCE_STOCK=='1';   // test only: build the hand-over branch unconditionally
-let part=fs.readFileSync(path.join(d,'if-plus-part.js'),'utf8');
+let part=fs.readFileSync(path.join(d,'if-plus-part.js'),'utf8')+'\n'+fs.readFileSync(path.join(d,'if-vlan-part.js'),'utf8');
 const css=fs.readFileSync(path.join(d,'if-plus.css'),'utf8').trim();
 if(part.split("'@@CSS@@'").length!=2) throw new Error('CSS marker');
 part=part.replace("'@@CSS@@'",()=>JSON.stringify(css));
@@ -35,5 +35,11 @@ rep("_('TX'),(cond02)?'%.2mB (%d %s)'.format(maindev.getTXBytes(),maindev.getTXP
 rep("_('Carrier'),(cond03)?_('Present'):_('Absent'),","_('Carrier'),(cond03)?(with_device?_('Present'):null):_('Absent'),");
 rep("then(L.bind(this.poll_status,this,nodes));},this),5);return nodes;},this,m));}});",
     "then(L.bind(function(nets){this.poll_status(nodes,nets);vpIf.paint(nodes,nets);},this));},this),5);return vpIf.attach(nodes);},this,m));}});");
+rep("s=m.section(form.GridSection,'device',_('Devices'));s.addremove=true;s.anonymous=true;s.addbtntitle=_('Add device configuration…');s.cfgsections=function(){const sections=uci.sections('network','device');const section_ids=sections.sort(function(a,b){return L.naturalCompare(a.name,b.name)}).map(function(s){return s['.name']});",
+    "s=m.section(form.GridSection,'device',_('Devices'));s.addremove=true;s.anonymous=true;s.addbtntitle=_('Add device configuration…');s.cfgsections=function(){return vpIf.sortDevs(this.vpStockSections());};s.vpStockSections=function(){const sections=uci.sections('network','device');const section_ids=sections.sort(function(a,b){return L.naturalCompare(a.name,b.name)}).map(function(s){return s['.name']});");
+rep("s.handleRemove=function(section_id){const name=uci.get('network',section_id,'name');",
+    "s.handleRemove=function(section_id,ev){if(!(ev&&ev.vpOk)){const self=this,args=arguments;return vpIf.confirmUnconf(section_id).then(function(ok){if(ok)return self.handleRemove(section_id,{vpOk:true});});}const name=uci.get('network',section_id,'name');");
+rep("s.addModalOptions=function(s){const isNew=",
+    "s.addModalOptions=function(s){return Promise.resolve(this.vpStockModal(s)).then(function(){vpVl.addPortTab(s,getDevice(s.section));});};s.vpStockModal=function(s){const isNew=");
 new Function(t.replace(/'(use strict|require [^']+)';/g,''));
 fs.writeFileSync(path.join(OUTDIR,'interfaces-plus.js'),t); console.log('built interfaces-plus.js',t.length);

@@ -18,6 +18,7 @@ Các script dưới đây vá chính xác từng chuỗi trong view gốc. Nếu
 | Network → Wireless | `node src/wireless/build.js` | vá `src/wireless/wireless.orig.js` (`/www/luci-static/resources/view/network/wireless.js`, luci-mod-network 27.285) bằng `wl-plus-part.js` + `wl-plus.css` |
 | Network → Wireless → Channel Analysis | `node src/channel_analysis/build.js` | vá `src/channel_analysis/channel_analysis.orig.js` (`/www/luci-static/resources/view/status/channel_analysis.js`, luci-mod-status 27.285) bằng `ca-plus-part.js` + `ca-plus.css` |
 | Network → DHCP | `node src/dhcp/build.js` | vá `src/dhcp/dhcp.orig.js` (`/www/luci-static/resources/view/network/dhcp.js`, luci-mod-network 27.285.42925~8247b3b) bằng `dhcp-plus-part.js` + `dhcp-plus.css` |
+| Software | `node src/software/build.js` | vá `src/software/package-manager.orig.js` (`/www/luci-static/resources/view/package-manager.js`, luci-app-package-manager bản Kwrt) bằng `sw-plus-part.js` + `sw-plus.css` |
 | Startup | `node src/startup/build.js` | không vá: view viết mới (`src/startup/view.js` + `startup-plus.css`) |
 | System upgrade | `node src/sysupgrade/build.js` | không vá: view viết mới (`src/sysupgrade/view.js` + `sysupgrade-plus.css`); backend `root/usr/libexec/sysupgrade-plus` |
 | Nhóm menu System (theme Vantage) | `node src/menugroups/build.js` | `src/menugroups/menu-vantage.orig.js` = `/www/luci-static/resources/menu-vantage.js` (luci-theme-vantage 1.0.4-r17); kết quả ở `root/usr/share/kwrt-vantage-plus/`, cập nhật cả `menu-vantage.orig.sha256` |

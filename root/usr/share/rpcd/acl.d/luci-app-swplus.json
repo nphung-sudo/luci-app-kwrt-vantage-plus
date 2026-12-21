@@ -1,0 +1,13 @@
+{
+	"luci-app-swplus": {
+		"description": "Software page (kwrt-vantage-plus): read the age of the package lists",
+		"read": {
+			"file": {
+				"/tmp/opkg-lists": [ "list" ]
+			},
+			"ubus": {
+				"file": [ "list" ]
+			}
+		}
+	}
+}

@@ -965,5 +965,28 @@
 				"luci-mod-status-channel_analysis"
 			]
 		}
+	},
+	"admin/package-manager": {
+		"action": {
+			"type": "view",
+			"path": "package-manager-plus"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-package-manager",
+				"luci-app-swplus"
+			]
+		}
+	},
+	"admin/package-manager/classic": {
+		"action": {
+			"type": "view",
+			"path": "package-manager"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-package-manager"
+			]
+		}
 	}
 }

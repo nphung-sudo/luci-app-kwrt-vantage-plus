@@ -1,6 +1,7 @@
 #!/usr/bin/ucode
 // Sort LuCI submenus alphabetically (A→Z by title). Top-level menu bar is left untouched.
 // System Control tabs: "Overview" first, the rest A→Z.
+// Status: fixed task order (Overview, network pages, system pages); unlisted tabs A→Z after them.
 // The order overrides are written as a Lua controller in controller/zz/ because the
 // dispatcher reads menu.d/*.json first, then controller/*.lua, then controller/*/*.lua:
 // only a file in a controller subdirectory is applied after every other menu source.
@@ -21,13 +22,27 @@ if (!admin) { warn('no admin menu\n'); exit(1); }
 
 let out = {};
 
+// Fixed orders by menu path. Listed keys come first in this order; other keys follow A→Z.
+const FIXED = {
+	'admin/status': [ 'overview',
+		'routesj', 'routes', 'nftables', 'iptables', 'wifihistory', 'channel_analysis',   // network
+		'realtime', 'processes', 'logs' ]                                                // system
+};
+
 function sort_children(path, node, pinned_first) {
 	let items = [];
 	for (let key, child in node?.children) {
 		if (type(child.title) != 'string' || child.title == '') continue;   // not shown in the menu
 		push(items, [key, child.title]);
 	}
+	let fixed = FIXED[path];
 	items = sort(items, (a, b) => {
+		if (fixed) {
+			let ia = index(fixed, a[0]), ib = index(fixed, b[0]);
+			if (ia < 0) ia = 9999;
+			if (ib < 0) ib = 9999;
+			if (ia != ib) return ia - ib;
+		}
 		if (pinned_first) {
 			if (a[0] == pinned_first) return -1;
 			if (b[0] == pinned_first) return 1;
@@ -63,7 +78,7 @@ function lua_value(v) {
 let total = 0;
 for (let top, node in admin)
 	if (top != 'quick')   // Quick Setup keeps its own task order (Overview, Setup Wizard, Wi-Fi, Internet)
-		total += sort_children('admin/' + top, node);
+		total += sort_children('admin/' + top, node, 'overview');   // a group's Overview page (e.g. Services) stays first
 
 let sc = admin?.system?.children?.syscontrol;
 if (sc)

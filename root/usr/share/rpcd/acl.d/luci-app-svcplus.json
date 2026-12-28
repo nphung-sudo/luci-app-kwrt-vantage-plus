@@ -1,0 +1,41 @@
+{
+	"luci-app-svcplus": {
+		"description": "Services overview (kwrt-vantage-plus): service status, removal plan, remove a service's packages",
+		"read": {
+			"file": {
+				"/usr/libexec/services-plus-info": [
+					"exec"
+				],
+				"/usr/libexec/services-plus-remove-plan *": [
+					"exec"
+				]
+			},
+			"ubus": {
+				"file": [
+					"exec"
+				],
+				"rc": [
+					"list"
+				]
+			}
+		},
+		"write": {
+			"file": {
+				"/usr/libexec/package-manager-call remove *": [
+					"exec"
+				],
+				"/usr/bin/luci-menu-sort": [
+					"exec"
+				]
+			},
+			"ubus": {
+				"file": [
+					"exec"
+				],
+				"rc": [
+					"init"
+				]
+			}
+		}
+	}
+}

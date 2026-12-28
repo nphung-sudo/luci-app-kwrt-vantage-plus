@@ -1,0 +1,115 @@
+#!/usr/bin/ucode -S
+// kwrt-vantage-plus: read-only removal plan for one entry of the Services menu (services/overview-plus).
+// Usage: services-plus-remove-plan <menu name>   e.g. ddns, upnp, passwall
+// Prints JSON: the package that owns the page, the packages that must go with it (its translations and
+// anything that depends on them), optional back-end packages that nothing else needs, and protected
+// packages that would be hit (then removal is refused). It never runs opkg: the page removes the listed
+// packages by name with package-manager-call, without --autoremove and without --force-removal-of-dependent-packages.
+'use strict';
+import * as fs from 'fs';
+
+const name = ARGV[0];
+if (!name || !match(name, /^[A-Za-z0-9_.+-]+$/)) { printf('%J\n', { error: 'bad name' }); exit(1); }
+
+const INFO = '/usr/lib/opkg/info';
+const out = { name: name };
+
+/* system packages that a "remove this service" button must never take away */
+const sh = fs.readlink('/bin/sh') || '';
+function isProtected(p) {
+	if (match(p, /^(base-files|busybox|bash|uci|opkg|libc|libgcc.*|libpthread|librt|kernel|procd.*|ubus.*|ubox|ubusd|rpcd.*|netifd|firewall4|nftables.*|fstools|fwtool|jshn|jsonfilter|logd|mtd|urandom-seed|urngd|ucode.*|luci-base|luci-lua-runtime|luci-lib-.*|luci-mod-.*|luci-theme-.*|luci-app-(package-manager|firewall|vantage|syscontrol|sysctl)|uhttpd.*|nginx.*|dropbear|openssh-.*|dnsmasq.*|odhcp.*|ppp.*|wpad.*|hostapd.*|iw|iwinfo|wireless-.*|wifi-scripts|tar|gzip|xz|xz-utils|bzip2|unzip|mount-utils|block-mount|coreutils.*|ca-.*|curl|wget.*|ip-full|ip-tiny|kmod-.*|lib.*|zlib|terminfo|adguardhome|tailscale)$/))
+		return true;
+	return false;
+}
+
+/* installed packages */
+let st = {}, cur;
+for (let l in split(fs.readfile('/usr/lib/opkg/status') || '', '\n')) {
+	let m = match(l, /^Package: (.*)/);
+	if (m) { cur = st[m[1]] = { deps: [], prov: [], status: '' }; continue; }
+	if (!cur) continue;
+	if ((m = match(l, /^Depends: (.*)/)))
+		for (let d in split(m[1], ',')) { d = trim(d); for (let alt in split(d, '|')) push(cur.deps, trim(split(trim(alt), ' ')[0])); }
+	if ((m = match(l, /^Provides: (.*)/)))
+		for (let x in split(m[1], ',')) push(cur.prov, trim(split(trim(x), ' ')[0]));
+	if ((m = match(l, /^Status: (.*)/))) cur.status = m[1];
+}
+for (let p in keys(st)) if (!match(st[p].status, /installed$/)) delete st[p];
+const prov = {};
+for (let p, v in st) { prov[p] = p; for (let x in v.prov) prov[x] ??= p; }
+
+/* who owns the page: a package file that defines admin/services/<name>, else luci-app-<name> */
+function owner_of(file) {
+	for (let l in fs.glob(INFO + '/*.list') || [])
+		for (let f in split(fs.readfile(l) || '', '\n'))
+			if (f == file) return replace(substr(l, length(INFO) + 1), /\.list$/, '');
+	return null;
+}
+let owner = null;
+for (let f in fs.glob('/usr/share/luci/menu.d/*.json') || []) {
+	const j = json(fs.readfile(f) || '{}');
+	if (j && j['admin/services/' + name]) { owner = owner_of(f); if (owner) break; }
+}
+if (!owner)
+	for (let f in fs.glob('/usr/lib/lua/luci/controller/*.lua') || []) {
+		const t = fs.readfile(f) || '';
+		if (index(t, `"services", "${name}"`) >= 0 || index(t, `'services', '${name}'`) >= 0) { owner = owner_of(f); if (owner) break; }
+	}
+if (!owner && st['luci-app-' + name]) owner = 'luci-app-' + name;
+if (!owner) { out.owner = null; printf('%J\n', out); exit(0); }
+out.owner = owner;
+
+/* must go: the owner, its translations, and everything that (transitively) depends on them */
+const gone = {};
+gone[owner] = 'page';
+const short = replace(owner, /^luci-app-/, '');
+for (let p in keys(st)) if (match(p, regexp('^luci-i18n-' + replace(short, /[.+]/g, '\\$&') + '-[a-z-]+$'))) gone[p] = 'translation';
+let changed = true;
+while (changed) {
+	changed = false;
+	for (let p, v in st) if (!gone[p]) for (let d in v.deps) if (gone[prov[d]]) { gone[p] = 'depends on ' + prov[d]; changed = true; break; }
+}
+
+/* optional: back-end packages pulled in by the removed set that nothing else installed needs */
+function needed_by_rest(p, set) {
+	for (let q, w in st) if (!set[q] && q != p) for (let d in w.deps) if (prov[d] == p) return true;
+	return false;
+}
+const extra = {};
+changed = true;
+while (changed) {
+	changed = false;
+	for (let r in keys(gone)) for (let d in st[r]?.deps || []) {
+		const p = prov[d];
+		if (!p || gone[p] || extra[p] || isProtected(p)) continue;
+		const set = {}; for (let k in keys(gone)) set[k] = 1; for (let k in keys(extra)) set[k] = 1;
+		if (!needed_by_rest(p, set)) { extra[p] = 'only used by ' + r; changed = true; }
+	}
+	for (let r in keys(extra)) for (let d in st[r]?.deps || []) {
+		const p = prov[d];
+		if (!p || gone[p] || extra[p] || isProtected(p)) continue;
+		const set = {}; for (let k in keys(gone)) set[k] = 1; for (let k in keys(extra)) set[k] = 1;
+		if (!needed_by_rest(p, set)) { extra[p] = 'only used by ' + r; changed = true; }
+	}
+}
+
+out.remove = map(sort(keys(gone)), p => ({ name: p, why: gone[p], rom: !!fs.stat(`/rom${INFO}/${p}.control`) }));
+out.extra = map(sort(keys(extra)), p => ({ name: p, why: extra[p], rom: !!fs.stat(`/rom${INFO}/${p}.control`) }));
+out.protected_hit = filter(keys(gone), isProtected);
+/* removal order for opkg (no force flags): a package only after everything in the set that depends on it */
+const all = {}; for (let k in keys(gone)) all[k] = 1; for (let k in keys(extra)) all[k] = 1;
+out.order = [];
+const left = keys(all);
+while (length(left)) {
+	let picked = null;
+	for (let p in left) {
+		let blocked = false;
+		for (let q in left) if (q != p) for (let d in st[q]?.deps || []) if (prov[d] == p) blocked = true;
+		if (!blocked) { picked = p; break; }
+	}
+	if (!picked) { push(out.order, ...left); break; }
+	push(out.order, picked);
+	splice(left, index(left, picked), 1);
+}
+out.sh = sh;
+printf('%J\n', out);

@@ -1,0 +1,89 @@
+#!/usr/bin/ucode -S
+// kwrt-vantage-plus: read-only status for the Services overview page (services/overview-plus).
+// Prints JSON: the state of every /etc/init.d service (on at boot, running), the WAN address,
+// DDNS (registered IP, last update), UPnP/PCP port mappings and a few settings.
+'use strict';
+import * as fs from 'fs';
+import { connect } from 'ubus';
+import { cursor } from 'uci';
+
+const bus = connect(), uci = cursor();
+const now = time();
+const up = +split(fs.readfile('/proc/uptime') || '0', '.')[0];
+const out = { now: now };
+
+/* every init script: on at boot / running (procd instances), plus a process check for a few non-procd ones */
+const list = bus?.call('service', 'list', {}) || {};
+const PROC = { passwall: /\/usr\/share\/passwall\/|xray|sing-box -c \/tmp\/etc\/passwall/, zapret: /nfqws|tpws/ };
+let ps = null;
+function proc_match(re) {
+	if (ps == null) {
+		ps = [];
+		for (let p in fs.lsdir('/proc') || [])
+			if (match(p, /^[0-9]+$/)) push(ps, replace(fs.readfile(`/proc/${p}/cmdline`) || '', /\0/g, ' '));
+	}
+	for (let c in ps) if (match(c, re)) return true;
+	return false;
+}
+out.svc = {};
+for (let n in fs.lsdir('/etc/init.d') || []) {
+	let run = false;
+	for (let k, v in list[n]?.instances || {}) if (v.running) run = true;
+	if (!run && PROC[n]) run = proc_match(PROC[n]);
+	out.svc[n] = { installed: true, boot: length(fs.glob(`/etc/rc.d/S??${n}`) || []) > 0, running: run };
+}
+
+/* WAN address: the interface that holds the default route */
+for (let i in bus?.call('network.interface', 'dump', {})?.interface || []) {
+	if (!i.up) continue;
+	for (let r in i.route || [])
+		if (r.target == '0.0.0.0' && r.mask == 0 && length(i['ipv4-address'] || [])) { out.wan_ip = i['ipv4-address'][0].address; break; }
+	if (out.wan_ip) break;
+}
+
+/* DDNS */
+out.ddns = [];
+uci.foreach('ddns', 'service', function(s) {
+	const d = `/var/run/ddns/${s['.name']}`;
+	const e = { name: s['.name'], domain: s.lookup_host || s.domain, provider: s.service_name, enabled: s.enabled == '1' };
+	e.ip = trim(split(fs.readfile(`${d}.ip`) || '', '\n')[0]);
+	const u = +trim(fs.readfile(`${d}.update`) || '0'), nx = +trim(fs.readfile(`${d}.nextcheck`) || '0');
+	if (u > 0) e.updated = now - up + u;
+	if (nx > 0) e.next = now - up + nx;
+	const err = trim(fs.readfile(`${d}.err`) || '');
+	if (err) e.err = substr(split(err, '\n')[-1], 0, 200);
+	const pid = trim(fs.readfile(`${d}.pid`) || '');
+	e.alive = !!(pid && fs.stat(`/proc/${pid}`));
+	push(out.ddns, e);
+});
+
+/* UPnP / PCP / NAT-PMP mappings, with the DHCP host name */
+const hosts = {};
+for (let l in split(fs.readfile('/tmp/dhcp.leases') || '', '\n')) { const f = split(l, ' '); if (length(f) >= 4) hosts[f[2]] = f[3] == '*' ? '' : f[3]; }
+out.upnp = [];
+const lf = uci.get('upnpd', 'config', 'upnp_lease_file') || '/var/run/miniupnpd.leases';
+for (let l in split(fs.readfile(lf) || '', '\n')) {
+	const f = split(l, ':', 7);
+	if (length(f) < 6 || !f[1]) continue;
+	push(out.upnp, { proto: f[0], ext: +f[1], ip: f[3], int: +f[4], expires: +f[5], desc: substr(f[6] || '', 0, 60), host: hosts[f[3]] || '' });
+}
+
+let upen = null;
+uci.foreach('upnpd', 'upnpd', function(s) { if (s.enabled != null) upen = s.enabled; });
+out.upnp_enabled = (upen ?? uci.get('upnpd', 'settings', 'enabled')) == '1';
+out.fullcone_mode = uci.get('fullconenat', 'config', 'mode') || '';
+let fc = '';
+uci.foreach('firewall', 'defaults', function(s) { fc = s.fullcone || ''; });
+out.fw_fullcone = fc;
+let pw = false;
+uci.foreach('passwall', 'global', function(s) { if (s.enabled == '1') pw = true; });
+out.passwall_enabled = pw;
+let tif = '';
+uci.foreach('ttyd', 'ttyd', function(s) { if (!tif) tif = s.interface || ''; });
+out.ttyd_iface = tif;
+let wol = 0;
+uci.foreach('wolplus', 'macclient', function() { wol++; });
+out.wol_hosts = wol;
+out.nss = fs.stat('/sys/module/qca_nss_drv') ? 1 : 0;
+
+printf('%J\n', out);

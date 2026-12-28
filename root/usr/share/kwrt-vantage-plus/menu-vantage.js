@@ -24,14 +24,9 @@ const callBoard = rpc.declare({ object: 'system', method: 'board' });
 const callWirelessDevices = rpc.declare({ object: 'luci-rpc', method: 'getWirelessDevices' });
 
 /* kwrt-vantage-plus: group headings in the sidebar. Category -> [ heading, [ page names ] ];
-   pages keep their own order (luci-menu-sort: A-Z) inside a group; unlisted pages go last under "Other". */
+   pages keep their own order (luci-menu-sort: A-Z) inside a group; unlisted pages go last under "Other".
+   Status has no headings: luci-menu-sort gives it a fixed grouped order instead (2026-12-22). */
 const VT_GROUPS = {
-	status: [
-		[ 'General', [ 'overview', 'dashboard' ] ],
-		[ 'Network', [ 'nftables', 'iptables', 'routesj', 'routes' ] ],
-		[ 'Wireless', [ 'wifihistory', 'channel_analysis' ] ],
-		[ 'Monitoring', [ 'processes', 'realtime', 'logs' ] ]
-	],
 	system: [
 		[ 'General', [ 'system', 'admin' ] ],
 		[ 'Storage', [ 'diskman', 'mounts', 'partexp', 'footstrap-files' ] ],
@@ -43,9 +38,9 @@ const VT_GROUPS = {
 };
 
 function vtGroupPages(cat) {
+	if (cat.pages) cat.pages = cat.pages.filter(p => p.title);	// hidden aliases (empty title) would show as blank rows
 	const groups = VT_GROUPS[cat.name];
 	if (!groups) return;
-	cat.pages = cat.pages.filter(p => p.title);	// hidden aliases (empty title) would show as blank rows
 	const at = {};
 	groups.forEach((g, i) => g[1].forEach(n => { at[n] = i; }));
 	cat.pages.forEach((p, k) => {
